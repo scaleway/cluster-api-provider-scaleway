@@ -34,7 +34,11 @@ func (s *Service) Delete(ctx context.Context) error {
 
 	zone, name, err := s.ControlPlaneDNSZoneAndName()
 	if err != nil {
-		return err
+		// The zone cannot be computed without the network IDs in status. Skip
+		// the DNS cleanup rather than block the deletion. This can leave a
+		// record behind if status was lost (e.g. right after a clusterctl move).
+		logf.FromContext(ctx).Info("Skipping deletion of zone records, could not compute DNS zone", "reason", err.Error())
+		return nil
 	}
 
 	records, err := s.ScalewayClient.ListDNSZoneRecords(ctx, zone, name)
