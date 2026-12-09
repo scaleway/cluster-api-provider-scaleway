@@ -439,6 +439,33 @@ func TestService_Delete(t *testing.T) {
 				i.DeleteDNSZoneRecords(gomock.Any(), zone, name)
 			},
 		},
+		{
+			name: "private dns: missing network status",
+			fields: fields{
+				Cluster: &scope.Cluster{
+					ScalewayCluster: &infrav1.ScalewayCluster{
+						Spec: infrav1.ScalewayClusterSpec{
+							Network: infrav1.ScalewayClusterNetwork{
+								PrivateNetwork: infrav1.PrivateNetworkSpec{
+									Enabled: new(true),
+								},
+								ControlPlaneLoadBalancer: infrav1.ControlPlaneLoadBalancer{
+									Private: new(true),
+								},
+								ControlPlaneDNS: infrav1.ControlPlaneDNS{
+									Name: name,
+								},
+							},
+						},
+					},
+				},
+			},
+			args: args{
+				ctx: context.TODO(),
+			},
+			wantErr: false,
+			expect:  func(i *mock_client.MockInterfaceMockRecorder) {},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
