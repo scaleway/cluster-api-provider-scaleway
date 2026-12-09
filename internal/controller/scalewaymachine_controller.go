@@ -4,13 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"time"
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/utils/ptr"
 	clusterv1 "sigs.k8s.io/cluster-api/api/core/v1beta2"
 	"sigs.k8s.io/cluster-api/util"
 	"sigs.k8s.io/cluster-api/util/annotations"
+	"sigs.k8s.io/cluster-api/util/predicates"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/builder"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -160,15 +160,17 @@ func (r *ScalewayMachineReconciler) reconcileNormal(ctx context.Context, machine
 	}
 
 	// Make sure the Cluster Infrastructure is ready.
+	// The Cluster watch will trigger a new reconciliation once it is.
 	if !ptr.Deref(clusterScope.Cluster.Status.Initialization.InfrastructureProvisioned, false) {
 		log.Info("Cluster infrastructure is not ready yet")
-		return ctrl.Result{RequeueAfter: time.Second}, nil
+		return ctrl.Result{}, nil
 	}
 
 	// Make sure bootstrap data is available and populated.
+	// The Machine watch will trigger a new reconciliation once it is.
 	if machineScope.Machine.Spec.Bootstrap.DataSecretName == nil {
 		log.Info("Bootstrap data secret reference is not yet available")
-		return ctrl.Result{RequeueAfter: time.Second}, nil
+		return ctrl.Result{}, nil
 	}
 
 	if err := r.createScalewayMachineService(machineScope).Reconcile(ctx); err != nil {
@@ -211,35 +213,52 @@ func (r *ScalewayMachineReconciler) reconcileDelete(ctx context.Context, machine
 
 // SetupWithManager sets up the controller with the Manager.
 func (r *ScalewayMachineReconciler) SetupWithManager(mgr ctrl.Manager, options controller.Options) error {
+	scalewayMachineMapper, err := util.ClusterToTypedObjectsMapper(r.Client, &infrav1.ScalewayMachineList{}, mgr.GetScheme())
+	if err != nil {
+		return fmt.Errorf("failed to create mapper for Cluster to ScalewayMachines: %w", err)
+	}
+
 	return ctrl.NewControllerManagedBy(mgr).
 		For(&infrav1.ScalewayMachine{}).
 		// Watch for changes to Machine and enqueue requests for ScalewayMachine
-		// when the NodeRef becomes available in order to remove cloud-init user data.
+		// when the bootstrap data secret becomes available in order to create the server,
+		// and when the NodeRef becomes available in order to remove cloud-init user data.
 		Watches(
 			&clusterv1.Machine{},
 			handler.EnqueueRequestsFromMapFunc(util.MachineToInfrastructureMapFunc(infrav1.GroupVersion.WithKind("ScalewayMachine"))),
-			builder.WithPredicates(machineUpdateNodeRefAvailable()),
+			builder.WithPredicates(machineUpdateBootstrapDataOrNodeRefAvailable()),
+		).
+		// Add a watch on clusterv1.Cluster object for pause/unpause & ready notifications.
+		Watches(
+			&clusterv1.Cluster{},
+			handler.EnqueueRequestsFromMapFunc(scalewayMachineMapper),
+			builder.WithPredicates(predicates.ClusterPausedTransitionsOrInfrastructureProvisioned(mgr.GetScheme(), mgr.GetLogger())),
 		).
 		WithOptions(options).
 		Named("scalewaymachine").
 		Complete(r)
 }
 
-// machineUpdateNodeRefAvailable is a predicate that checks if the Machine's NodeRef has become available.
-func machineUpdateNodeRefAvailable() predicate.Funcs {
+// machineUpdateBootstrapDataOrNodeRefAvailable is a predicate that checks if the
+// Machine's bootstrap data secret name or NodeRef has become available.
+func machineUpdateBootstrapDataOrNodeRefAvailable() predicate.Funcs {
 	return predicate.Funcs{
 		UpdateFunc: func(e event.UpdateEvent) bool {
-			oldCluster, ok := e.ObjectOld.(*clusterv1.Machine)
+			oldMachine, ok := e.ObjectOld.(*clusterv1.Machine)
 			if !ok {
 				return false
 			}
 
-			newCluster, ok := e.ObjectNew.(*clusterv1.Machine)
+			newMachine, ok := e.ObjectNew.(*clusterv1.Machine)
 			if !ok {
 				return false
 			}
 
-			return !oldCluster.Status.NodeRef.IsDefined() && newCluster.Status.NodeRef.IsDefined()
+			bootstrapDataAvailable := oldMachine.Spec.Bootstrap.DataSecretName == nil &&
+				newMachine.Spec.Bootstrap.DataSecretName != nil
+			nodeRefAvailable := !oldMachine.Status.NodeRef.IsDefined() && newMachine.Status.NodeRef.IsDefined()
+
+			return bootstrapDataAvailable || nodeRefAvailable
 		},
 		CreateFunc:  func(event.CreateEvent) bool { return false },
 		DeleteFunc:  func(event.DeleteEvent) bool { return false },
