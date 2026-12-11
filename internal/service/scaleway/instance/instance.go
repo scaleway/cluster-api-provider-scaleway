@@ -103,7 +103,7 @@ func (s *Service) Reconcile(ctx context.Context) (retErr error) {
 			return err
 		}
 
-		nodeIP, err := nodeIP(server, privateIPs)
+		nodeIP, err := s.nodeIP(server, privateIPs)
 		if err != nil {
 			return err
 		}
@@ -165,13 +165,13 @@ func (s *Service) Delete(ctx context.Context) error {
 
 	// Remove this control-plane from the loadbalancer.
 	if s.IsControlPlane() {
-		privateIPs, err := s.ensurePrivateNIC(ctx, server)
+		privateIPs, err := s.findPrivateNICIPs(ctx, server)
 		if err != nil {
-			return fmt.Errorf("failed to ensure private nic: %w", err)
+			return fmt.Errorf("failed to find private nic ips: %w", err)
 		}
 
 		// nodeIP's error is ignored as it means the server no longer has an IP.
-		if nodeIP, err := nodeIP(server, privateIPs); err == nil {
+		if nodeIP, err := s.nodeIP(server, privateIPs); err == nil {
 			if err := s.ensureControlPlaneLBs(ctx, lbs, nodeIP, true); err != nil {
 				return fmt.Errorf("failed to ensure control-plane lbs: %w", err)
 			}
@@ -513,6 +513,40 @@ func (s *Service) ensurePrivateNIC(ctx context.Context, server *instance.Server)
 	return privateIPs, nil
 }
 
+// findPrivateNICIPs returns the IPs of the server's existing private NIC, without
+// creating anything. It returns no IP when the cluster has no private network or
+// when the server has no private NIC in the private network.
+func (s *Service) findPrivateNICIPs(ctx context.Context, server *instance.Server) ([]*ipam.IP, error) {
+	if !s.HasPrivateNetwork() {
+		return nil, nil
+	}
+
+	// The private network ID can be missing if status was lost (e.g. right
+	// after a clusterctl move). All the private NICs of the server are then
+	// considered, as its IP may still be in the loadbalancer backends.
+	privateNetworkID := string(s.ScalewayCluster.Status.Network.PrivateNetworkID)
+	if privateNetworkID == "" {
+		logf.FromContext(ctx).Info("Private network ID not found in ScalewayCluster status, looking up IPs of all private NICs")
+	}
+
+	var privateIPs []*ipam.IP
+
+	for _, pnic := range server.PrivateNics {
+		if privateNetworkID != "" && pnic.PrivateNetworkID != privateNetworkID {
+			continue
+		}
+
+		ips, err := s.ScalewayClient.FindPrivateNICIPs(ctx, pnic.ID)
+		if err != nil {
+			return nil, err
+		}
+
+		privateIPs = append(privateIPs, ips...)
+	}
+
+	return privateIPs, nil
+}
+
 func machineAddresses(server *instance.Server, privateIPs []*ipam.IP) []clusterv1.MachineAddress {
 	// The total number of addresses is len(server.PublicIPs) + len(privateIPs) + ExternalDNS + Hostname.
 	addresses := make([]clusterv1.MachineAddress, 0, len(server.PublicIPs)+len(privateIPs)+2)
@@ -550,14 +584,18 @@ func providerID(server *instance.Server) string {
 	return fmt.Sprintf("scaleway://instance/%s/%s", server.Zone, server.ID)
 }
 
-func nodeIP(server *instance.Server, privateIPs []*ipam.IP) (string, error) {
-	if len(privateIPs) > 0 {
-		v4Index := slices.IndexFunc(privateIPs, func(ip *ipam.IP) bool { return !ip.IsIPv6 })
-		if v4Index == -1 {
-			return "", errors.New("did not find a Private IPv4")
+// nodeIP returns the IPv4 of the node, which is also its address in the
+// loadbalancer backends: the private IP when the cluster has a private network,
+// the public IP otherwise.
+func (s *Service) nodeIP(server *instance.Server, privateIPs []*ipam.IP) (string, error) {
+	if s.HasPrivateNetwork() {
+		for _, ip := range privateIPs {
+			if !ip.IsIPv6 {
+				return ip.Address.IP.String(), nil
+			}
 		}
 
-		return privateIPs[v4Index].Address.IP.String(), nil
+		return "", errors.New("did not find a Private IPv4")
 	}
 
 	v4Index := slices.IndexFunc(server.PublicIPs, func(ip *instance.ServerIP) bool { return ip.Family == instance.ServerIPIPFamilyInet })

@@ -705,6 +705,301 @@ func TestService_Delete(t *testing.T) {
 			},
 		},
 		{
+			name: "delete control-plane machine without private nic",
+			fields: fields{
+				Machine: &scope.Machine{
+					Machine: &clusterv1.Machine{
+						ObjectMeta: metav1.ObjectMeta{
+							Name:      "machine",
+							Namespace: "default",
+							Labels:    map[string]string{clusterv1.MachineControlPlaneLabel: ""},
+						},
+						Spec: clusterv1.MachineSpec{
+							FailureDomain: "fr-par-1",
+						},
+					},
+					ScalewayMachine: &infrav1.ScalewayMachine{
+						ObjectMeta: metav1.ObjectMeta{
+							Name:      "machine",
+							Namespace: "default",
+						},
+					},
+					Cluster: &scope.Cluster{
+						ScalewayCluster: &infrav1.ScalewayCluster{
+							ObjectMeta: metav1.ObjectMeta{
+								Name:      "cluster",
+								Namespace: "default",
+							},
+							Spec: infrav1.ScalewayClusterSpec{
+								Network: infrav1.ScalewayClusterNetwork{
+									PrivateNetwork: infrav1.PrivateNetworkSpec{
+										Enabled: new(true),
+									},
+								},
+							},
+							Status: infrav1.ScalewayClusterStatus{
+								Network: infrav1.ScalewayClusterNetworkStatus{
+									PrivateNetworkID: privateNetworkID,
+								},
+							},
+						},
+					},
+				},
+			},
+			args: args{
+				ctx: context.TODO(),
+			},
+			expect: func(i *mock_client.MockInterfaceMockRecorder) {
+				clusterTags := []string{"caps-namespace=default", "caps-scalewaycluster=cluster"}
+				tags := slices.Concat(clusterTags, []string{"caps-scalewaymachine=machine"})
+
+				i.GetZoneOrDefault("fr-par-1").Return(scw.ZoneFrPar1, nil)
+				i.FindServer(gomock.Any(), scw.ZoneFrPar1, tags).Return(&instance.Server{
+					Name:  "machine",
+					ID:    serverID,
+					Zone:  scw.ZoneFrPar1,
+					State: instance.ServerStateStopped,
+					PublicIPs: []*instance.ServerIP{
+						{ID: ipv4ID, Address: net.IPv4(42, 42, 42, 42), Family: instance.ServerIPIPFamilyInet},
+					},
+					Volumes: map[string]*instance.VolumeServer{
+						"0": {
+							ID:         bootVolumeID,
+							Boot:       true,
+							VolumeType: instance.VolumeServerVolumeTypeLSSD,
+						},
+					},
+				}, nil)
+
+				// LB ACL cleanup. No private NIC: no NIC is created and no backend is removed.
+				i.GetZoneOrDefault("").Return(scw.ZoneFrPar1, nil)
+				i.FindLB(gomock.Any(), scw.ZoneFrPar1, slices.Concat(clusterTags, []string{servicelb.CAPSMainLBTag})).Return(&lb.LB{
+					ID:   lbID,
+					Zone: scw.ZoneFrPar1,
+				}, nil)
+				i.FindLBs(gomock.Any(), slices.Concat(clusterTags, []string{servicelb.CAPSExtraLBTag})).Return(nil, nil)
+				i.ListFrontends(gomock.Any(), scw.ZoneFrPar1, lbID).Return([]*lb.Frontend{{
+					ID:   frontendID,
+					Name: servicelb.APIServerPortName,
+				}}, nil)
+				i.FindLBACLByName(gomock.Any(), scw.ZoneFrPar1, frontendID, "machine").Return(nil, client.ErrNoItemFound)
+
+				// Cleanup public IPs
+				i.FindIPs(gomock.Any(), scw.ZoneFrPar1, tags).Return([]*instance.IP{{ID: ipv4ID}}, nil)
+				i.DeleteIP(gomock.Any(), scw.ZoneFrPar1, ipv4ID)
+
+				// Volumes
+				i.UpdateInstanceVolumeTags(gomock.Any(), scw.ZoneFrPar1, bootVolumeID, tags)
+				i.FindVolumes(gomock.Any(), scw.ZoneFrPar1, tags).Return([]*block.Volume{}, nil)
+				i.FindInstanceVolumes(gomock.Any(), scw.ZoneFrPar1, tags).Return([]*instance.Volume{}, nil)
+
+				// Delete server
+				i.DeleteServer(gomock.Any(), scw.ZoneFrPar1, serverID)
+			},
+		},
+		{
+			name: "delete control-plane machine with private network ID missing in status",
+			fields: fields{
+				Machine: &scope.Machine{
+					Machine: &clusterv1.Machine{
+						ObjectMeta: metav1.ObjectMeta{
+							Name:      "machine",
+							Namespace: "default",
+							Labels:    map[string]string{clusterv1.MachineControlPlaneLabel: ""},
+						},
+						Spec: clusterv1.MachineSpec{
+							FailureDomain: "fr-par-1",
+						},
+					},
+					ScalewayMachine: &infrav1.ScalewayMachine{
+						ObjectMeta: metav1.ObjectMeta{
+							Name:      "machine",
+							Namespace: "default",
+						},
+					},
+					Cluster: &scope.Cluster{
+						ScalewayCluster: &infrav1.ScalewayCluster{
+							ObjectMeta: metav1.ObjectMeta{
+								Name:      "cluster",
+								Namespace: "default",
+							},
+							Spec: infrav1.ScalewayClusterSpec{
+								Network: infrav1.ScalewayClusterNetwork{
+									PrivateNetwork: infrav1.PrivateNetworkSpec{
+										Enabled: new(true),
+									},
+								},
+							},
+						},
+					},
+				},
+			},
+			args: args{
+				ctx: context.TODO(),
+			},
+			expect: func(i *mock_client.MockInterfaceMockRecorder) {
+				clusterTags := []string{"caps-namespace=default", "caps-scalewaycluster=cluster"}
+				tags := slices.Concat(clusterTags, []string{"caps-scalewaymachine=machine"})
+
+				i.GetZoneOrDefault("fr-par-1").Return(scw.ZoneFrPar1, nil)
+				i.FindServer(gomock.Any(), scw.ZoneFrPar1, tags).Return(&instance.Server{
+					Name:  "machine",
+					ID:    serverID,
+					Zone:  scw.ZoneFrPar1,
+					State: instance.ServerStateStopped,
+					PublicIPs: []*instance.ServerIP{
+						{ID: ipv4ID, Address: net.IPv4(42, 42, 42, 42), Family: instance.ServerIPIPFamilyInet},
+					},
+					PrivateNics: []*instance.PrivateNIC{
+						{ID: privateNICID, PrivateNetworkID: privateNetworkID},
+					},
+					Volumes: map[string]*instance.VolumeServer{
+						"0": {
+							ID:         bootVolumeID,
+							Boot:       true,
+							VolumeType: instance.VolumeServerVolumeTypeLSSD,
+						},
+					},
+				}, nil)
+
+				// LB ACL cleanup.
+				i.GetZoneOrDefault("").Return(scw.ZoneFrPar1, nil)
+				i.FindLB(gomock.Any(), scw.ZoneFrPar1, slices.Concat(clusterTags, []string{servicelb.CAPSMainLBTag})).Return(&lb.LB{
+					ID:   lbID,
+					Zone: scw.ZoneFrPar1,
+				}, nil)
+				i.FindLBs(gomock.Any(), slices.Concat(clusterTags, []string{servicelb.CAPSExtraLBTag})).Return(nil, nil)
+				i.ListFrontends(gomock.Any(), scw.ZoneFrPar1, lbID).Return([]*lb.Frontend{{
+					ID:   frontendID,
+					Name: servicelb.APIServerPortName,
+				}}, nil)
+				i.FindLBACLByName(gomock.Any(), scw.ZoneFrPar1, frontendID, "machine").Return(nil, client.ErrNoItemFound)
+
+				// Private network ID unknown: the private NIC of the server is
+				// used, and its IP (not the public one) is removed from the backend.
+				i.FindPrivateNICIPs(gomock.Any(), privateNICID).Return([]*ipam.IP{
+					{Address: scw.IPNet{IPNet: net.IPNet{IP: net.IPv4(10, 0, 0, 1), Mask: net.CIDRMask(24, 32)}}},
+				}, nil)
+				i.ListBackends(gomock.Any(), scw.ZoneFrPar1, lbID).Return([]*lb.Backend{{
+					ID:   backendID,
+					Pool: []string{"10.0.0.1", "42.42.42.42"},
+				}}, nil)
+				i.RemoveBackendServer(gomock.Any(), scw.ZoneFrPar1, backendID, "10.0.0.1")
+
+				// Cleanup public IPs
+				i.FindIPs(gomock.Any(), scw.ZoneFrPar1, tags).Return([]*instance.IP{{ID: ipv4ID}}, nil)
+				i.DeleteIP(gomock.Any(), scw.ZoneFrPar1, ipv4ID)
+
+				// Volumes
+				i.UpdateInstanceVolumeTags(gomock.Any(), scw.ZoneFrPar1, bootVolumeID, tags)
+				i.FindVolumes(gomock.Any(), scw.ZoneFrPar1, tags).Return([]*block.Volume{}, nil)
+				i.FindInstanceVolumes(gomock.Any(), scw.ZoneFrPar1, tags).Return([]*instance.Volume{}, nil)
+
+				// Delete server
+				i.DeleteServer(gomock.Any(), scw.ZoneFrPar1, serverID)
+			},
+		},
+		{
+			name: "delete control-plane machine with private nic without IP",
+			fields: fields{
+				Machine: &scope.Machine{
+					Machine: &clusterv1.Machine{
+						ObjectMeta: metav1.ObjectMeta{
+							Name:      "machine",
+							Namespace: "default",
+							Labels:    map[string]string{clusterv1.MachineControlPlaneLabel: ""},
+						},
+						Spec: clusterv1.MachineSpec{
+							FailureDomain: "fr-par-1",
+						},
+					},
+					ScalewayMachine: &infrav1.ScalewayMachine{
+						ObjectMeta: metav1.ObjectMeta{
+							Name:      "machine",
+							Namespace: "default",
+						},
+					},
+					Cluster: &scope.Cluster{
+						ScalewayCluster: &infrav1.ScalewayCluster{
+							ObjectMeta: metav1.ObjectMeta{
+								Name:      "cluster",
+								Namespace: "default",
+							},
+							Spec: infrav1.ScalewayClusterSpec{
+								Network: infrav1.ScalewayClusterNetwork{
+									PrivateNetwork: infrav1.PrivateNetworkSpec{
+										Enabled: new(true),
+									},
+								},
+							},
+							Status: infrav1.ScalewayClusterStatus{
+								Network: infrav1.ScalewayClusterNetworkStatus{
+									PrivateNetworkID: privateNetworkID,
+								},
+							},
+						},
+					},
+				},
+			},
+			args: args{
+				ctx: context.TODO(),
+			},
+			expect: func(i *mock_client.MockInterfaceMockRecorder) {
+				clusterTags := []string{"caps-namespace=default", "caps-scalewaycluster=cluster"}
+				tags := slices.Concat(clusterTags, []string{"caps-scalewaymachine=machine"})
+
+				i.GetZoneOrDefault("fr-par-1").Return(scw.ZoneFrPar1, nil)
+				i.FindServer(gomock.Any(), scw.ZoneFrPar1, tags).Return(&instance.Server{
+					Name:  "machine",
+					ID:    serverID,
+					Zone:  scw.ZoneFrPar1,
+					State: instance.ServerStateStopped,
+					PublicIPs: []*instance.ServerIP{
+						{ID: ipv4ID, Address: net.IPv4(42, 42, 42, 42), Family: instance.ServerIPIPFamilyInet},
+					},
+					PrivateNics: []*instance.PrivateNIC{
+						{ID: privateNICID, PrivateNetworkID: privateNetworkID},
+					},
+					Volumes: map[string]*instance.VolumeServer{
+						"0": {
+							ID:         bootVolumeID,
+							Boot:       true,
+							VolumeType: instance.VolumeServerVolumeTypeLSSD,
+						},
+					},
+				}, nil)
+
+				// LB ACL cleanup.
+				i.GetZoneOrDefault("").Return(scw.ZoneFrPar1, nil)
+				i.FindLB(gomock.Any(), scw.ZoneFrPar1, slices.Concat(clusterTags, []string{servicelb.CAPSMainLBTag})).Return(&lb.LB{
+					ID:   lbID,
+					Zone: scw.ZoneFrPar1,
+				}, nil)
+				i.FindLBs(gomock.Any(), slices.Concat(clusterTags, []string{servicelb.CAPSExtraLBTag})).Return(nil, nil)
+				i.ListFrontends(gomock.Any(), scw.ZoneFrPar1, lbID).Return([]*lb.Frontend{{
+					ID:   frontendID,
+					Name: servicelb.APIServerPortName,
+				}}, nil)
+				i.FindLBACLByName(gomock.Any(), scw.ZoneFrPar1, frontendID, "machine").Return(nil, client.ErrNoItemFound)
+
+				// No IP in IPAM for the private NIC: Delete does not wait for
+				// one and no backend is removed.
+				i.FindPrivateNICIPs(gomock.Any(), privateNICID).Return(nil, nil)
+
+				// Cleanup public IPs
+				i.FindIPs(gomock.Any(), scw.ZoneFrPar1, tags).Return([]*instance.IP{{ID: ipv4ID}}, nil)
+				i.DeleteIP(gomock.Any(), scw.ZoneFrPar1, ipv4ID)
+
+				// Volumes
+				i.UpdateInstanceVolumeTags(gomock.Any(), scw.ZoneFrPar1, bootVolumeID, tags)
+				i.FindVolumes(gomock.Any(), scw.ZoneFrPar1, tags).Return([]*block.Volume{}, nil)
+				i.FindInstanceVolumes(gomock.Any(), scw.ZoneFrPar1, tags).Return([]*instance.Volume{}, nil)
+
+				// Delete server
+				i.DeleteServer(gomock.Any(), scw.ZoneFrPar1, serverID)
+			},
+		},
+		{
 			name: "delete machine with additional block and local volumes",
 			fields: fields{
 				Machine: &scope.Machine{
