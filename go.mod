@@ -1,6 +1,6 @@
 module github.com/scaleway/cluster-api-provider-scaleway
 
-go 1.26.0
+go 1.27.5
 
 require (
 	github.com/Masterminds/semver/v3 v3.5.0
