@@ -45,6 +45,8 @@ linters:
     modernize:
       disable:
         - omitzero
+        # New in golangci-lint v2.16.0, flags ~150 test literals; to be addressed separately.
+        - embedlit
     importas:
       alias:
         - pkg: sigs.k8s.io/controller-runtime/pkg/log
