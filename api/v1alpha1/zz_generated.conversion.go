@@ -747,10 +747,12 @@ func autoConvert_v1alpha2_ScalewayMachineSpec_To_v1alpha1_ScalewayMachineSpec(in
 	if err := v1.Convert_string_To_Pointer_string(&in.ProviderID, &out.ProviderID, s); err != nil {
 		return err
 	}
+	// WARNING: in.Type requires manual conversion: does not exist in peer-type
 	out.CommercialType = in.CommercialType
 	if err := Convert_v1alpha2_Image_To_v1alpha1_ImageSpec(&in.Image, &out.Image, s); err != nil {
 		return err
 	}
+	// WARNING: in.ElasticMetal requires manual conversion: does not exist in peer-type
 	// WARNING: in.RootVolume requires manual conversion: inconvertible types (github.com/scaleway/cluster-api-provider-scaleway/api/v1alpha2.RootVolume vs *github.com/scaleway/cluster-api-provider-scaleway/api/v1alpha1.RootVolumeSpec)
 	if in.AdditionalVolumes != nil {
 		in, out := &in.AdditionalVolumes, &out.AdditionalVolumes

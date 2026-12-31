@@ -29,6 +29,8 @@ type CAPSClusterDeploymentSpecInput struct {
 	WorkerMachineCount       int64
 	ControlPlaneMachineCount int64
 	ClusterctlVariables      map[string]string
+	IntervalsName            string
+	NodeChecks               *nodeChecks
 }
 
 // CAPSClusterDeploymentSpec implements a test that verifies that MachineDeployment rolling updates are successful.
@@ -41,6 +43,7 @@ func CAPSClusterDeploymentSpec(inputGetter func() CAPSClusterDeploymentSpecInput
 		cancelWatches    context.CancelFunc
 		clusterResources *clusterctl.ApplyClusterTemplateAndWaitResult
 		clusterName      string
+		intervalsName    string
 	)
 
 	BeforeEach(func() {
@@ -56,6 +59,11 @@ func CAPSClusterDeploymentSpec(inputGetter func() CAPSClusterDeploymentSpecInput
 		clusterResources = new(clusterctl.ApplyClusterTemplateAndWaitResult)
 
 		clusterName = fmt.Sprintf("%s-%s", specName, util.RandomString(6))
+
+		intervalsName = specName
+		if input.IntervalsName != "" {
+			intervalsName = input.IntervalsName
+		}
 	})
 
 	It("Should successfully create a cluster", func() {
@@ -75,15 +83,41 @@ func CAPSClusterDeploymentSpec(inputGetter func() CAPSClusterDeploymentSpecInput
 				WorkerMachineCount:       new(input.WorkerMachineCount),
 				ClusterctlVariables:      input.ClusterctlVariables,
 			},
-			WaitForClusterIntervals:      input.E2EConfig.GetIntervals(specName, "wait-cluster"),
-			WaitForControlPlaneIntervals: input.E2EConfig.GetIntervals(specName, "wait-control-plane"),
-			WaitForMachineDeployments:    input.E2EConfig.GetIntervals(specName, "wait-worker-nodes"),
+			// Runs before the framework waits, which only fail at the end of their intervals (up to
+			// 90m for Elastic Metal): fail as soon as a machine reports a persistent error.
+			PreWaitForCluster: func() {
+				waitForScalewayMachinesProvisioned(ctx, waitForScalewayMachinesProvisionedInput{
+					Lister:       input.BootstrapClusterProxy.GetClient(),
+					Namespace:    namespace.Name,
+					Expected:     input.ControlPlaneMachineCount + input.WorkerMachineCount,
+					ErrorTimeout: machineErrorTimeout(),
+				}, input.E2EConfig.GetIntervals(intervalsName, "wait-machines-provisioned")...)
+			},
+			WaitForClusterIntervals:      input.E2EConfig.GetIntervals(intervalsName, "wait-cluster"),
+			WaitForControlPlaneIntervals: input.E2EConfig.GetIntervals(intervalsName, "wait-control-plane"),
+			WaitForMachineDeployments:    input.E2EConfig.GetIntervals(intervalsName, "wait-worker-nodes"),
 		}, clusterResources)
+
+		if input.NodeChecks != nil {
+			By(fmt.Sprintf("Checking the Nodes of the workload cluster (%s)", input.NodeChecks))
+			verifyNodes(ctx, verifyNodesInput{
+				BootstrapClusterProxy: input.BootstrapClusterProxy,
+				Namespace:             namespace.Name,
+				ClusterName:           clusterName,
+				Checks:                *input.NodeChecks,
+			})
+		}
 
 		By("PASSED!")
 	})
 
 	AfterEach(func() {
+		// The spec was skipped or failed before its BeforeEach set up the namespace:
+		// there is nothing to dump or clean up.
+		if namespace == nil {
+			return
+		}
+
 		// Dumps all the resources in the spec namespace, then cleanups the cluster object and the spec namespace itself.
 		cleanInput := cleanupInput{
 			SpecName:             specName,
@@ -92,9 +126,11 @@ func CAPSClusterDeploymentSpec(inputGetter func() CAPSClusterDeploymentSpecInput
 			ClusterctlConfigPath: input.ClusterctlConfigPath,
 			Namespace:            namespace,
 			CancelWatches:        cancelWatches,
-			IntervalsGetter:      input.E2EConfig.GetIntervals,
-			SkipCleanup:          input.SkipCleanup,
-			ArtifactFolder:       input.ArtifactFolder,
+			IntervalsGetter: func(_, key string) []any {
+				return input.E2EConfig.GetIntervals(intervalsName, key)
+			},
+			SkipCleanup:    input.SkipCleanup,
+			ArtifactFolder: input.ArtifactFolder,
 		}
 		dumpSpecResourcesAndCleanup(ctx, cleanInput)
 	})

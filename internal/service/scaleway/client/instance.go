@@ -74,7 +74,7 @@ type Instance interface {
 // FindServer finds an existing Instance server by tags.
 // It returns ErrNoItemFound if no matching server is found.
 func (c *Client) FindServer(ctx context.Context, zone scw.Zone, tags []string) (*instance.Server, error) {
-	if err := c.validateZone(c.instance, zone); err != nil {
+	if err := c.validateMachineZone(c.instance, zone); err != nil {
 		return nil, err
 	}
 
@@ -116,7 +116,7 @@ func (c *Client) CreateServer(
 	scratchVolumeSizes []scw.Size,
 	tags []string,
 ) (*instance.Server, error) {
-	if err := c.validateZone(c.instance, zone); err != nil {
+	if err := c.validateMachineZone(c.instance, zone); err != nil {
 		return nil, err
 	}
 
@@ -184,7 +184,7 @@ func (c *Client) CreateServer(
 // FindImage finds an existing Instance image by name.
 // It returns ErrNoItemFound if no matching image is found.
 func (c *Client) FindImage(ctx context.Context, zone scw.Zone, name string) (*instance.Image, error) {
-	if err := c.validateZone(c.instance, zone); err != nil {
+	if err := c.validateMachineZone(c.instance, zone); err != nil {
 		return nil, err
 	}
 
@@ -214,7 +214,7 @@ func (c *Client) FindImage(ctx context.Context, zone scw.Zone, name string) (*in
 }
 
 func (c *Client) FindIPs(ctx context.Context, zone scw.Zone, tags []string) ([]*instance.IP, error) {
-	if err := c.validateZone(c.instance, zone); err != nil {
+	if err := c.validateMachineZone(c.instance, zone); err != nil {
 		return nil, err
 	}
 
@@ -240,7 +240,7 @@ func (c *Client) FindIPs(ctx context.Context, zone scw.Zone, tags []string) ([]*
 }
 
 func (c *Client) CreateIP(ctx context.Context, zone scw.Zone, ipType instance.IPType, tags []string) (*instance.IP, error) {
-	if err := c.validateZone(c.instance, zone); err != nil {
+	if err := c.validateMachineZone(c.instance, zone); err != nil {
 		return nil, err
 	}
 
@@ -257,7 +257,7 @@ func (c *Client) CreateIP(ctx context.Context, zone scw.Zone, ipType instance.IP
 }
 
 func (c *Client) DeleteIP(ctx context.Context, zone scw.Zone, ipID string) error {
-	if err := c.validateZone(c.instance, zone); err != nil {
+	if err := c.validateMachineZone(c.instance, zone); err != nil {
 		return err
 	}
 
@@ -272,7 +272,7 @@ func (c *Client) DeleteIP(ctx context.Context, zone scw.Zone, ipID string) error
 }
 
 func (c *Client) CreatePrivateNIC(ctx context.Context, zone scw.Zone, serverID, privateNetworkID string) (*instance.PrivateNIC, error) {
-	if err := c.validateZone(c.instance, zone); err != nil {
+	if err := c.validateMachineZone(c.instance, zone); err != nil {
 		return nil, err
 	}
 
@@ -290,7 +290,7 @@ func (c *Client) CreatePrivateNIC(ctx context.Context, zone scw.Zone, serverID, 
 }
 
 func (c *Client) GetAllServerUserData(ctx context.Context, zone scw.Zone, serverID string) (map[string]io.Reader, error) {
-	if err := c.validateZone(c.instance, zone); err != nil {
+	if err := c.validateMachineZone(c.instance, zone); err != nil {
 		return nil, err
 	}
 
@@ -306,7 +306,7 @@ func (c *Client) GetAllServerUserData(ctx context.Context, zone scw.Zone, server
 }
 
 func (c *Client) SetServerUserData(ctx context.Context, zone scw.Zone, serverID, key, content string) error {
-	if err := c.validateZone(c.instance, zone); err != nil {
+	if err := c.validateMachineZone(c.instance, zone); err != nil {
 		return err
 	}
 
@@ -323,7 +323,7 @@ func (c *Client) SetServerUserData(ctx context.Context, zone scw.Zone, serverID,
 }
 
 func (c *Client) DeleteServerUserData(ctx context.Context, zone scw.Zone, serverID, key string) error {
-	if err := c.validateZone(c.instance, zone); err != nil {
+	if err := c.validateMachineZone(c.instance, zone); err != nil {
 		return err
 	}
 
@@ -339,7 +339,7 @@ func (c *Client) DeleteServerUserData(ctx context.Context, zone scw.Zone, server
 }
 
 func (c *Client) ServerAction(ctx context.Context, zone scw.Zone, serverID string, action instance.ServerAction) error {
-	if err := c.validateZone(c.instance, zone); err != nil {
+	if err := c.validateMachineZone(c.instance, zone); err != nil {
 		return err
 	}
 
@@ -355,7 +355,7 @@ func (c *Client) ServerAction(ctx context.Context, zone scw.Zone, serverID strin
 }
 
 func (c *Client) AttachServerVolume(ctx context.Context, zone scw.Zone, serverID, volumeID string, local bool) error {
-	if err := c.validateZone(c.instance, zone); err != nil {
+	if err := c.validateMachineZone(c.instance, zone); err != nil {
 		return err
 	}
 
@@ -378,7 +378,7 @@ func (c *Client) AttachServerVolume(ctx context.Context, zone scw.Zone, serverID
 }
 
 func (c *Client) DetachServerVolume(ctx context.Context, zone scw.Zone, serverID, volumeID string) error {
-	if err := c.validateZone(c.instance, zone); err != nil {
+	if err := c.validateMachineZone(c.instance, zone); err != nil {
 		return err
 	}
 
@@ -394,7 +394,7 @@ func (c *Client) DetachServerVolume(ctx context.Context, zone scw.Zone, serverID
 }
 
 func (c *Client) CreateInstanceVolume(ctx context.Context, zone scw.Zone, name string, size scw.Size, tags []string) (*instance.Volume, error) {
-	if err := c.validateZone(c.instance, zone); err != nil {
+	if err := c.validateMachineZone(c.instance, zone); err != nil {
 		return nil, err
 	}
 
@@ -413,7 +413,7 @@ func (c *Client) CreateInstanceVolume(ctx context.Context, zone scw.Zone, name s
 }
 
 func (c *Client) UpdateInstanceVolumeTags(ctx context.Context, zone scw.Zone, volumeID string, tags []string) error {
-	if err := c.validateZone(c.instance, zone); err != nil {
+	if err := c.validateMachineZone(c.instance, zone); err != nil {
 		return err
 	}
 
@@ -429,7 +429,7 @@ func (c *Client) UpdateInstanceVolumeTags(ctx context.Context, zone scw.Zone, vo
 }
 
 func (c *Client) FindInstanceVolumes(ctx context.Context, zone scw.Zone, tags []string) ([]*instance.Volume, error) {
-	if err := c.validateZone(c.instance, zone); err != nil {
+	if err := c.validateMachineZone(c.instance, zone); err != nil {
 		return nil, err
 	}
 
@@ -454,7 +454,7 @@ func (c *Client) FindInstanceVolumes(ctx context.Context, zone scw.Zone, tags []
 }
 
 func (c *Client) DeleteInstanceVolume(ctx context.Context, zone scw.Zone, volumeID string) error {
-	if err := c.validateZone(c.instance, zone); err != nil {
+	if err := c.validateMachineZone(c.instance, zone); err != nil {
 		return err
 	}
 
@@ -469,7 +469,7 @@ func (c *Client) DeleteInstanceVolume(ctx context.Context, zone scw.Zone, volume
 }
 
 func (c *Client) DeleteServer(ctx context.Context, zone scw.Zone, serverID string) error {
-	if err := c.validateZone(c.instance, zone); err != nil {
+	if err := c.validateMachineZone(c.instance, zone); err != nil {
 		return err
 	}
 
@@ -484,7 +484,7 @@ func (c *Client) DeleteServer(ctx context.Context, zone scw.Zone, serverID strin
 }
 
 func (c *Client) FindPlacementGroup(ctx context.Context, zone scw.Zone, name string) (*instance.PlacementGroup, error) {
-	if err := c.validateZone(c.instance, zone); err != nil {
+	if err := c.validateMachineZone(c.instance, zone); err != nil {
 		return nil, err
 	}
 
@@ -513,7 +513,7 @@ func (c *Client) FindPlacementGroup(ctx context.Context, zone scw.Zone, name str
 }
 
 func (c *Client) FindSecurityGroup(ctx context.Context, zone scw.Zone, name string) (*instance.SecurityGroup, error) {
-	if err := c.validateZone(c.instance, zone); err != nil {
+	if err := c.validateMachineZone(c.instance, zone); err != nil {
 		return nil, err
 	}
 
@@ -542,7 +542,7 @@ func (c *Client) FindSecurityGroup(ctx context.Context, zone scw.Zone, name stri
 }
 
 func (c *Client) UpdateServerPublicIPs(ctx context.Context, zone scw.Zone, id string, publicIPIDs []string) (*instance.Server, error) {
-	if err := c.validateZone(c.instance, zone); err != nil {
+	if err := c.validateMachineZone(c.instance, zone); err != nil {
 		return nil, err
 	}
 

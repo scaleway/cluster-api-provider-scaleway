@@ -1,0 +1,14 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- ../../../../../../templates/cluster-template-instance-em.yaml
+- ../bases/crs-cni.yaml
+patches:
+  - path: ../patches/cluster_patch.yaml
+  - path: ../patches/private_network_patch.yaml
+  - path: ../patches/instance_control_plane_private_network_patch.yaml
+    target:
+      kind: KubeadmControlPlane
+  - path: ../patches/elastic_metal_workers_no_users_patch.yaml
+    target:
+      kind: KubeadmConfigTemplate

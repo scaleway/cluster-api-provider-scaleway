@@ -1,0 +1,21 @@
+# Makes the Instance control-plane nodes advertise their private IP ([[[ .NodeIP ]]]);
+# Elastic Metal machines get it by DHCP, set as node IP by the provisioning playbook.
+- op: add
+  path: /spec/kubeadmConfigSpec/initConfiguration/localAPIEndpoint
+  value:
+    advertiseAddress: "[[[ .NodeIP ]]]"
+- op: add
+  path: /spec/kubeadmConfigSpec/initConfiguration/nodeRegistration/kubeletExtraArgs/-
+  value:
+    name: node-ip
+    value: "[[[ .NodeIP ]]]"
+- op: add
+  path: /spec/kubeadmConfigSpec/joinConfiguration/controlPlane
+  value:
+    localAPIEndpoint:
+      advertiseAddress: "[[[ .NodeIP ]]]"
+- op: add
+  path: /spec/kubeadmConfigSpec/joinConfiguration/nodeRegistration/kubeletExtraArgs/-
+  value:
+    name: node-ip
+    value: "[[[ .NodeIP ]]]"

@@ -35,10 +35,18 @@ to the [Scaleway Secret documentation](secret.md).
 ## Failure domains
 
 The `failureDomains` field allows you to set the Scaleway availability zones where the
-control-plane nodes will be deployed. The specified availability zones must be in
-the same region as the region specified in the `region` field. When omitted, all
-availability zones in the specified region are automatically eligible for hosting
-control-plane nodes.
+control-plane nodes will be deployed. The specified availability zones must be
+Instance or Elastic Metal zones in the same region as the region specified in the
+`region` field. When the cluster has no Private Network, its machines use public
+connectivity only, and the availability zones can be in any region. When omitted,
+all Instance availability zones in the specified region are automatically eligible
+for hosting control-plane nodes.
+
+> [!IMPORTANT]
+> Elastic Metal is not available in all the Instance availability zones. When the
+> control plane runs on Elastic Metal, always set `failureDomains` to zones where
+> Elastic Metal is available: otherwise, control-plane machines may be placed in
+> zones where their server cannot be created.
 
 > [!WARNING]
 > Pricing of Scaleway products may differ between availability zones. For better

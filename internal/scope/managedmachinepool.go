@@ -55,7 +55,7 @@ func NewManagedMachinePool(ctx context.Context, params *ManagedMachinePoolParams
 		ScalewayManagedMachinePool:  params.ManagedMachinePool,
 	}
 
-	mmp.ScalewayClient, err = newScalewayClientForScalewayManagedCluster(ctx, params.Client, params.ManagedCluster)
+	mmp.ScalewayClient, err = newScalewayClientForScalewayManagedCluster(ctx, params.Client, params.ManagedCluster, params.ManagedControlPlane)
 	if err != nil {
 		return nil, err
 	}

@@ -1,0 +1,12 @@
+# Attaches the machines to a Private Network created by the provider: the
+# Private Network spans a single region, so the machine zones (e.g. the
+# Elastic Metal zone) must be in the region of the cluster.
+apiVersion: infrastructure.cluster.x-k8s.io/v1alpha2
+kind: ScalewayCluster
+metadata:
+  name: ${CLUSTER_NAME}
+  namespace: default
+spec:
+  network:
+    privateNetwork:
+      enabled: true

@@ -260,6 +260,12 @@ func (c *Client) CreatePool(
 	rootVolumeSizeGB *uint64,
 	upgradePolicy *k8s.CreatePoolRequestUpgradePolicy,
 ) (*k8s.Pool, error) {
+	// The Kapsule API does not expose its zones: validate against the Instance zones, as pool
+	// nodes are Instances. Multicloud pools can be in any region, like standalone machines.
+	if err := c.validateMachineZone(c.instance, zone); err != nil {
+		return nil, err
+	}
+
 	var rootVolumeSize *scw.Size
 	if rootVolumeSizeGB != nil {
 		rootVolumeSize = new(scw.Size(*rootVolumeSizeGB) * scw.GB)

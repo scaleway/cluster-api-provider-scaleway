@@ -70,6 +70,12 @@ func (m *Machine) PatchObject(ctx context.Context) error {
 		infrav1.ScalewayMachineInstanceReadyCondition,
 	}
 
+	if m.MachineType() == infrav1.MachineTypeElasticMetal {
+		summaryConditions = []string{
+			infrav1.ScalewayMachineElasticMetalReadyCondition,
+		}
+	}
+
 	if err := conditions.SetSummaryCondition(m.ScalewayMachine, m.ScalewayMachine, infrav1.ScalewayMachineReadyCondition, conditions.ForConditionTypes(summaryConditions)); err != nil {
 		return err
 	}
@@ -96,7 +102,21 @@ func (m *Machine) ResourceTags() []string {
 
 // Zone returns the zone of the machine.
 func (m *Machine) Zone() (scw.Zone, error) {
-	return m.ScalewayClient.GetZoneOrDefault(m.Machine.Spec.FailureDomain)
+	return m.ScalewayClient.GetZoneOrDefaultForMachine(m.Machine.Spec.FailureDomain, m.MachineType())
+}
+
+// MachineType returns the type of the machine (instance or elastic-metal).
+// It defaults to instance when not set.
+func (m *Machine) MachineType() infrav1.MachineType {
+	if m.ScalewayMachine.Spec.Type == "" {
+		return infrav1.MachineTypeInstance
+	}
+
+	return m.ScalewayMachine.Spec.Type
+}
+
+func (m *Machine) KubernetesVersion() string {
+	return m.Machine.Spec.Version
 }
 
 // RootVolumeSize returns the size of the root volume for the machine.

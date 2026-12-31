@@ -230,6 +230,45 @@ func (c *MockIPAMFindAvailableIPsCall) DoAndReturn(f func(context.Context, strin
 	return c
 }
 
+// FindBaremetalPrivateNICIPs mocks base method.
+func (m *MockIPAM) FindBaremetalPrivateNICIPs(ctx context.Context, privateNICID string) ([]*ipam.IP, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "FindBaremetalPrivateNICIPs", ctx, privateNICID)
+	ret0, _ := ret[0].([]*ipam.IP)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// FindBaremetalPrivateNICIPs indicates an expected call of FindBaremetalPrivateNICIPs.
+func (mr *MockIPAMMockRecorder) FindBaremetalPrivateNICIPs(ctx, privateNICID any) *MockIPAMFindBaremetalPrivateNICIPsCall {
+	mr.mock.ctrl.T.Helper()
+	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindBaremetalPrivateNICIPs", reflect.TypeOf((*MockIPAM)(nil).FindBaremetalPrivateNICIPs), ctx, privateNICID)
+	return &MockIPAMFindBaremetalPrivateNICIPsCall{Call: call}
+}
+
+// MockIPAMFindBaremetalPrivateNICIPsCall wrap *gomock.Call
+type MockIPAMFindBaremetalPrivateNICIPsCall struct {
+	*gomock.Call
+}
+
+// Return rewrite *gomock.Call.Return
+func (c *MockIPAMFindBaremetalPrivateNICIPsCall) Return(arg0 []*ipam.IP, arg1 error) *MockIPAMFindBaremetalPrivateNICIPsCall {
+	c.Call = c.Call.Return(arg0, arg1)
+	return c
+}
+
+// Do rewrite *gomock.Call.Do
+func (c *MockIPAMFindBaremetalPrivateNICIPsCall) Do(f func(context.Context, string) ([]*ipam.IP, error)) *MockIPAMFindBaremetalPrivateNICIPsCall {
+	c.Call = c.Call.Do(f)
+	return c
+}
+
+// DoAndReturn rewrite *gomock.Call.DoAndReturn
+func (c *MockIPAMFindBaremetalPrivateNICIPsCall) DoAndReturn(f func(context.Context, string) ([]*ipam.IP, error)) *MockIPAMFindBaremetalPrivateNICIPsCall {
+	c.Call = c.Call.DoAndReturn(f)
+	return c
+}
+
 // FindLBServersIPs mocks base method.
 func (m *MockIPAM) FindLBServersIPs(ctx context.Context, privateNetworkID string, lbIDs []string) ([]*ipam.IP, error) {
 	m.ctrl.T.Helper()

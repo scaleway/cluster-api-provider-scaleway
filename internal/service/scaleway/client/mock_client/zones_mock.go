@@ -12,6 +12,7 @@ package mock_client
 import (
 	reflect "reflect"
 
+	v1alpha2 "github.com/scaleway/cluster-api-provider-scaleway/api/v1alpha2"
 	scw "github.com/scaleway/scaleway-sdk-go/scw"
 	gomock "go.uber.org/mock/gomock"
 )
@@ -78,6 +79,44 @@ func (c *MockZonesGetAllZonesCall) DoAndReturn(f func() []scw.Zone) *MockZonesGe
 	return c
 }
 
+// GetMachineZones mocks base method.
+func (m *MockZones) GetMachineZones() []scw.Zone {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetMachineZones")
+	ret0, _ := ret[0].([]scw.Zone)
+	return ret0
+}
+
+// GetMachineZones indicates an expected call of GetMachineZones.
+func (mr *MockZonesMockRecorder) GetMachineZones() *MockZonesGetMachineZonesCall {
+	mr.mock.ctrl.T.Helper()
+	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetMachineZones", reflect.TypeOf((*MockZones)(nil).GetMachineZones))
+	return &MockZonesGetMachineZonesCall{Call: call}
+}
+
+// MockZonesGetMachineZonesCall wrap *gomock.Call
+type MockZonesGetMachineZonesCall struct {
+	*gomock.Call
+}
+
+// Return rewrite *gomock.Call.Return
+func (c *MockZonesGetMachineZonesCall) Return(arg0 []scw.Zone) *MockZonesGetMachineZonesCall {
+	c.Call = c.Call.Return(arg0)
+	return c
+}
+
+// Do rewrite *gomock.Call.Do
+func (c *MockZonesGetMachineZonesCall) Do(f func() []scw.Zone) *MockZonesGetMachineZonesCall {
+	c.Call = c.Call.Do(f)
+	return c
+}
+
+// DoAndReturn rewrite *gomock.Call.DoAndReturn
+func (c *MockZonesGetMachineZonesCall) DoAndReturn(f func() []scw.Zone) *MockZonesGetMachineZonesCall {
+	c.Call = c.Call.DoAndReturn(f)
+	return c
+}
+
 // GetZoneOrDefault mocks base method.
 func (m *MockZones) GetZoneOrDefault(zone string) (scw.Zone, error) {
 	m.ctrl.T.Helper()
@@ -113,6 +152,45 @@ func (c *MockZonesGetZoneOrDefaultCall) Do(f func(string) (scw.Zone, error)) *Mo
 
 // DoAndReturn rewrite *gomock.Call.DoAndReturn
 func (c *MockZonesGetZoneOrDefaultCall) DoAndReturn(f func(string) (scw.Zone, error)) *MockZonesGetZoneOrDefaultCall {
+	c.Call = c.Call.DoAndReturn(f)
+	return c
+}
+
+// GetZoneOrDefaultForMachine mocks base method.
+func (m *MockZones) GetZoneOrDefaultForMachine(zone string, machineType v1alpha2.MachineType) (scw.Zone, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetZoneOrDefaultForMachine", zone, machineType)
+	ret0, _ := ret[0].(scw.Zone)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetZoneOrDefaultForMachine indicates an expected call of GetZoneOrDefaultForMachine.
+func (mr *MockZonesMockRecorder) GetZoneOrDefaultForMachine(zone, machineType any) *MockZonesGetZoneOrDefaultForMachineCall {
+	mr.mock.ctrl.T.Helper()
+	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetZoneOrDefaultForMachine", reflect.TypeOf((*MockZones)(nil).GetZoneOrDefaultForMachine), zone, machineType)
+	return &MockZonesGetZoneOrDefaultForMachineCall{Call: call}
+}
+
+// MockZonesGetZoneOrDefaultForMachineCall wrap *gomock.Call
+type MockZonesGetZoneOrDefaultForMachineCall struct {
+	*gomock.Call
+}
+
+// Return rewrite *gomock.Call.Return
+func (c *MockZonesGetZoneOrDefaultForMachineCall) Return(arg0 scw.Zone, arg1 error) *MockZonesGetZoneOrDefaultForMachineCall {
+	c.Call = c.Call.Return(arg0, arg1)
+	return c
+}
+
+// Do rewrite *gomock.Call.Do
+func (c *MockZonesGetZoneOrDefaultForMachineCall) Do(f func(string, v1alpha2.MachineType) (scw.Zone, error)) *MockZonesGetZoneOrDefaultForMachineCall {
+	c.Call = c.Call.Do(f)
+	return c
+}
+
+// DoAndReturn rewrite *gomock.Call.DoAndReturn
+func (c *MockZonesGetZoneOrDefaultForMachineCall) DoAndReturn(f func(string, v1alpha2.MachineType) (scw.Zone, error)) *MockZonesGetZoneOrDefaultForMachineCall {
 	c.Call = c.Call.DoAndReturn(f)
 	return c
 }

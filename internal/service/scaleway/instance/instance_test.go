@@ -161,7 +161,7 @@ func TestService_Reconcile(t *testing.T) {
 				clusterTags := []string{"caps-namespace=default", "caps-scalewaycluster=cluster"}
 				tags := slices.Concat(clusterTags, []string{"caps-scalewaymachine=machine"})
 
-				i.GetZoneOrDefault("fr-par-1").Return(scw.ZoneFrPar1, nil)
+				i.GetZoneOrDefaultForMachine("fr-par-1", infrav1.MachineTypeInstance).Return(scw.ZoneFrPar1, nil)
 				i.FindServer(gomock.Any(), scw.ZoneFrPar1, tags).Return(nil, client.ErrNoItemFound)
 				i.CreateServer(
 					gomock.Any(),
@@ -340,7 +340,7 @@ func TestService_Reconcile(t *testing.T) {
 				clusterTags := []string{"caps-namespace=default", "caps-scalewaycluster=cluster"}
 				tags := slices.Concat(clusterTags, []string{"caps-scalewaymachine=machine"})
 
-				i.GetZoneOrDefault("fr-par-1").Return(scw.ZoneFrPar1, nil)
+				i.GetZoneOrDefaultForMachine("fr-par-1", infrav1.MachineTypeInstance).Return(scw.ZoneFrPar1, nil)
 				i.FindServer(gomock.Any(), scw.ZoneFrPar1, tags).Return(nil, client.ErrNoItemFound)
 				i.CreateServer(
 					gomock.Any(),
@@ -479,7 +479,7 @@ func TestService_Reconcile(t *testing.T) {
 				clusterTags := []string{"caps-namespace=default", "caps-scalewaycluster=cluster"}
 				tags := slices.Concat(clusterTags, []string{"caps-scalewaymachine=machine"})
 
-				i.GetZoneOrDefault("fr-par-1").Return(scw.ZoneFrPar1, nil)
+				i.GetZoneOrDefaultForMachine("fr-par-1", infrav1.MachineTypeInstance).Return(scw.ZoneFrPar1, nil)
 				i.FindServer(gomock.Any(), scw.ZoneFrPar1, tags).Return(&instance.Server{
 					Name:     "machine",
 					Hostname: "machine",
@@ -548,14 +548,15 @@ func TestService_Delete(t *testing.T) {
 							FailureDomain: "invalidvalue",
 						},
 					},
-					Cluster: &scope.Cluster{},
+					ScalewayMachine: &infrav1.ScalewayMachine{},
+					Cluster:         &scope.Cluster{},
 				},
 			},
 			args: args{
 				ctx: context.TODO(),
 			},
 			expect: func(i *mock_client.MockInterfaceMockRecorder) {
-				i.GetZoneOrDefault("invalidvalue").Return(scw.Zone(""), errors.New("invalid zone"))
+				i.GetZoneOrDefaultForMachine("invalidvalue", infrav1.MachineTypeInstance).Return(scw.Zone(""), errors.New("invalid zone"))
 			},
 		},
 		{
@@ -631,7 +632,7 @@ func TestService_Delete(t *testing.T) {
 				clusterTags := []string{"caps-namespace=default", "caps-scalewaycluster=cluster"}
 				tags := slices.Concat(clusterTags, []string{"caps-scalewaymachine=machine"})
 
-				i.GetZoneOrDefault("fr-par-1").Return(scw.ZoneFrPar1, nil)
+				i.GetZoneOrDefaultForMachine("fr-par-1", infrav1.MachineTypeInstance).Return(scw.ZoneFrPar1, nil)
 				i.FindServer(gomock.Any(), scw.ZoneFrPar1, tags).Return(&instance.Server{
 					Name:     "machine",
 					Hostname: "machine",
@@ -753,7 +754,7 @@ func TestService_Delete(t *testing.T) {
 				clusterTags := []string{"caps-namespace=default", "caps-scalewaycluster=cluster"}
 				tags := slices.Concat(clusterTags, []string{"caps-scalewaymachine=machine"})
 
-				i.GetZoneOrDefault("fr-par-1").Return(scw.ZoneFrPar1, nil)
+				i.GetZoneOrDefaultForMachine("fr-par-1", infrav1.MachineTypeInstance).Return(scw.ZoneFrPar1, nil)
 				i.FindServer(gomock.Any(), scw.ZoneFrPar1, tags).Return(&instance.Server{
 					Name:  "machine",
 					ID:    serverID,
@@ -841,7 +842,7 @@ func TestService_Delete(t *testing.T) {
 				clusterTags := []string{"caps-namespace=default", "caps-scalewaycluster=cluster"}
 				tags := slices.Concat(clusterTags, []string{"caps-scalewaymachine=machine"})
 
-				i.GetZoneOrDefault("fr-par-1").Return(scw.ZoneFrPar1, nil)
+				i.GetZoneOrDefaultForMachine("fr-par-1", infrav1.MachineTypeInstance).Return(scw.ZoneFrPar1, nil)
 				i.FindServer(gomock.Any(), scw.ZoneFrPar1, tags).Return(&instance.Server{
 					Name:  "machine",
 					ID:    serverID,
@@ -948,7 +949,7 @@ func TestService_Delete(t *testing.T) {
 				clusterTags := []string{"caps-namespace=default", "caps-scalewaycluster=cluster"}
 				tags := slices.Concat(clusterTags, []string{"caps-scalewaymachine=machine"})
 
-				i.GetZoneOrDefault("fr-par-1").Return(scw.ZoneFrPar1, nil)
+				i.GetZoneOrDefaultForMachine("fr-par-1", infrav1.MachineTypeInstance).Return(scw.ZoneFrPar1, nil)
 				i.FindServer(gomock.Any(), scw.ZoneFrPar1, tags).Return(&instance.Server{
 					Name:  "machine",
 					ID:    serverID,
@@ -1052,7 +1053,7 @@ func TestService_Delete(t *testing.T) {
 				clusterTags := []string{"caps-namespace=default", "caps-scalewaycluster=cluster"}
 				tags := slices.Concat(clusterTags, []string{"caps-scalewaymachine=machine"})
 
-				i.GetZoneOrDefault("fr-par-1").Return(scw.ZoneFrPar1, nil)
+				i.GetZoneOrDefaultForMachine("fr-par-1", infrav1.MachineTypeInstance).Return(scw.ZoneFrPar1, nil)
 				i.FindServer(gomock.Any(), scw.ZoneFrPar1, tags).Return(&instance.Server{
 					Name:  "machine",
 					ID:    serverID,

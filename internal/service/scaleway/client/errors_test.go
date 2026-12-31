@@ -81,6 +81,46 @@ func TestIsNotFoundError(t *testing.T) {
 	}
 }
 
+func TestIsZoneNotServedError(t *testing.T) {
+	zoneErr := newZoneNotServedError("zone %s is not served by the product API", "xx-xxx-1")
+
+	tests := []struct {
+		name    string
+		err     error
+		want    bool
+		wantMsg string
+	}{
+		{
+			name:    "zone not served error",
+			err:     zoneErr,
+			want:    true,
+			wantMsg: "zone xx-xxx-1 is not served by the product API",
+		},
+		{
+			name:    "wrapped zone not served error",
+			err:     fmt.Errorf("failed to find server: %w", zoneErr),
+			want:    true,
+			wantMsg: "failed to find server: zone xx-xxx-1 is not served by the product API",
+		},
+		{
+			name:    "other error",
+			err:     ErrNoItemFound,
+			want:    false,
+			wantMsg: ErrNoItemFound.Error(),
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := IsZoneNotServedError(tt.err); got != tt.want {
+				t.Errorf("IsZoneNotServedError() = %v, want %v", got, tt.want)
+			}
+			if got := tt.err.Error(); got != tt.wantMsg {
+				t.Errorf("Error() = %q, want %q", got, tt.wantMsg)
+			}
+		})
+	}
+}
+
 func TestIsPreconditionFailedError(t *testing.T) {
 	type args struct {
 		err error

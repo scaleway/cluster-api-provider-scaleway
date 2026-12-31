@@ -7,6 +7,7 @@
 //go:generate ../../../../../bin/mockgen -destination k8s_mock.go -package mock_client -source ../k8s.go -typed
 //go:generate ../../../../../bin/mockgen -destination lb_mock.go -package mock_client -source ../lb.go -typed
 //go:generate ../../../../../bin/mockgen -destination marketplace_mock.go -package mock_client -source ../marketplace.go -typed
+//go:generate ../../../../../bin/mockgen -destination metal_mock.go -package mock_client -source ../metal.go -typed
 //go:generate ../../../../../bin/mockgen -destination vpc_mock.go -package mock_client -source ../vpc.go -typed
 //go:generate ../../../../../bin/mockgen -destination vpcgw_mock.go -package mock_client -source ../vpcgw.go -typed
 //go:generate ../../../../../bin/mockgen -destination zones_mock.go -package mock_client -source ../zones.go -typed

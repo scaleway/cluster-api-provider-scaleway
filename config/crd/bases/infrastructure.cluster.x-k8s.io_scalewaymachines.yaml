@@ -355,13 +355,147 @@ spec:
                 type: array
                 x-kubernetes-list-type: atomic
               commercialType:
-                description: commercialType of instance (e.g. PRO2-S).
-                maxLength: 20
+                description: |-
+                  commercialType of the machine: an Instance commercial type (e.g. PRO2-S)
+                  or an Elastic Metal offer name (e.g. EM-A116X-SSD).
+                maxLength: 50
                 minLength: 1
                 type: string
+              elasticMetal:
+                description: |-
+                  elasticMetal holds the Elastic Metal specific configuration. It is required
+                  when type is "elastic-metal", and must be empty otherwise.
+                properties:
+                  billing:
+                    default: hourly
+                    description: |-
+                      billing defines the billing mode of the Elastic Metal server: hourly (minimum 24 hours)
+                      or monthly (cheaper). Not all offers are available with both billing modes.
+                    enum:
+                    - hourly
+                    - monthly
+                    type: string
+                  os:
+                    description: |-
+                      os to install on the Elastic Metal server, from the Elastic Metal OS catalog (Ubuntu only).
+                      It must define either an id, or a name and a version (e.g. name: Ubuntu, version: "24.04").
+                    minProperties: 1
+                    properties:
+                      id:
+                        description: id of the OS in the Elastic Metal catalog.
+                        maxLength: 36
+                        minLength: 36
+                        pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+                        type: string
+                      name:
+                        description: |-
+                          name of the OS in the Elastic Metal catalog. Only Ubuntu is supported.
+                          When set, version must also be set.
+                        maxLength: 100
+                        minLength: 1
+                        type: string
+                      version:
+                        description: |-
+                          version of the OS (e.g. "24.04"). Required when the OS is referenced
+                          by name.
+                        maxLength: 10
+                        minLength: 1
+                        type: string
+                    type: object
+                  provisioning:
+                    default: {}
+                    description: |-
+                      provisioning holds optional overrides of the node provisioning defaults, which installs the
+                      Kubernetes prerequisites on first boot using cloud-init and the image-builder Ansible playbooks.
+                    properties:
+                      containerdServiceURLFormat:
+                        default: https://raw.githubusercontent.com/containerd/containerd/v%s/containerd.service
+                        description: |-
+                          containerdServiceURLFormat is the format of the URL of the containerd
+                          systemd unit file, with a %s placeholder for the containerdVersion.
+                        maxLength: 300
+                        minLength: 1
+                        type: string
+                      containerdVersion:
+                        default: 2.3.2
+                        description: containerdVersion to install, from the containerd
+                          GitHub releases.
+                        maxLength: 20
+                        minLength: 1
+                        type: string
+                      crictlVersion:
+                        default: 1.36.0
+                        description: crictlVersion to install, from the cri-tools
+                          GitHub releases.
+                        maxLength: 20
+                        minLength: 1
+                        type: string
+                      extraPlaybookURL:
+                        description: |-
+                          extraPlaybookURL is the URL (http, https or file) of an additional Ansible playbook run as root
+                          after the image-builder roles. It must target hosts: localhost with connection: local.
+                        maxLength: 300
+                        minLength: 1
+                        type: string
+                      imageBuilderTag:
+                        default: v0.1.55
+                        description: |-
+                          imageBuilderTag is the kubernetes-sigs/image-builder git tag to download
+                          the Ansible playbooks from. It must contain the images/capi/ansible
+                          playbooks.
+                        maxLength: 20
+                        minLength: 1
+                        type: string
+                      imageBuilderURLFormat:
+                        default: https://github.com/kubernetes-sigs/image-builder/archive/refs/tags/%s.tar.gz
+                        description: |-
+                          imageBuilderURLFormat is the URL format of the kubernetes-sigs/image-builder source archive,
+                          with a %s placeholder for the imageBuilderTag. It must contain the images/capi/ansible playbooks.
+                        maxLength: 300
+                        minLength: 1
+                        type: string
+                      rebootOnKernelUpgrade:
+                        default: true
+                        description: |-
+                          rebootOnKernelUpgrade reboots the server at the end of the provisioning when a newer kernel
+                          was installed, so that the node joins the cluster on it. The reboot takes several minutes.
+                        type: boolean
+                      runcVersion:
+                        default: 1.4.3
+                        description: runcVersion to install, from the runc GitHub
+                          releases.
+                        maxLength: 20
+                        minLength: 1
+                        type: string
+                    type: object
+                  sshKeyIDs:
+                    description: |-
+                      sshKeyIDs of the Scaleway SSH keys (from IAM) authorized on the Elastic
+                      Metal server. The Elastic Metal API requires at least one SSH key to
+                      install a server.
+                    items:
+                      description: UUID is a valid UUID for a Scaleway resource.
+                      maxLength: 36
+                      minLength: 36
+                      pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+                      type: string
+                    maxItems: 10
+                    minItems: 1
+                    type: array
+                    x-kubernetes-list-type: atomic
+                required:
+                - os
+                - sshKeyIDs
+                type: object
+                x-kubernetes-validations:
+                - message: os must define either an id, or a name and a version
+                  rule: has(self.os) && (has(self.os.id) || (has(self.os.name) &&
+                    has(self.os.version)))
               image:
-                description: image defines an image ID, Name or Label to use to create
-                  the instance.
+                description: |-
+                  image defines an image ID, Name or Label to use to create the instance.
+                  Required and only supported when type is "instance": Elastic Metal servers
+                  are installed from the OS catalog, see elasticMetal.os.
                 maxProperties: 1
                 minProperties: 1
                 properties:
@@ -468,10 +602,27 @@ spec:
                     minLength: 1
                     type: string
                 type: object
+              type:
+                default: instance
+                description: |-
+                  type of Scaleway machine to create: "instance" (virtual machine) or
+                  "elastic-metal" (bare metal server). Defaults to "instance".
+                enum:
+                - instance
+                - elastic-metal
+                type: string
             required:
             - commercialType
-            - image
             type: object
+            x-kubernetes-validations:
+            - message: when type is elastic-metal, elasticMetal is required and instance-specific
+                fields (image, rootVolume, additionalVolumes, publicNetwork, placementGroup,
+                securityGroup) must not be set; otherwise image is required and elasticMetal
+                must not be set
+              rule: '(has(self.type) && self.type == ''elastic-metal'') ? (has(self.elasticMetal)
+                && !(has(self.image) || has(self.rootVolume) || has(self.additionalVolumes)
+                || has(self.publicNetwork) || has(self.placementGroup) || has(self.securityGroup)))
+                : (!has(self.elasticMetal) && has(self.image))'
           status:
             description: status defines the observed state of ScalewayMachine
             minProperties: 1

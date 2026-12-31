@@ -5,9 +5,11 @@ import (
 	"fmt"
 	"slices"
 
+	infrav1 "github.com/scaleway/cluster-api-provider-scaleway/api/v1alpha2"
 	"github.com/scaleway/cluster-api-provider-scaleway/internal/scope"
 	"github.com/scaleway/cluster-api-provider-scaleway/internal/service/scaleway"
 	"github.com/scaleway/cluster-api-provider-scaleway/internal/service/scaleway/instance"
+	"github.com/scaleway/cluster-api-provider-scaleway/internal/service/scaleway/metal"
 )
 
 type scalewayMachineService struct {
@@ -23,7 +25,7 @@ func newScalewayMachineService(s *scope.Machine) *scalewayMachineService {
 	scs := &scalewayMachineService{
 		scope: s,
 		services: []scaleway.ServiceReconciler{
-			instance.New(s),
+			machineServiceFor(s),
 		},
 	}
 
@@ -31,6 +33,16 @@ func newScalewayMachineService(s *scope.Machine) *scalewayMachineService {
 	scs.Delete = scs.delete
 
 	return scs
+}
+
+// machineServiceFor returns the Scaleway service reconciler corresponding to
+// the type of the machine: instance or elastic-metal.
+func machineServiceFor(s *scope.Machine) scaleway.ServiceReconciler {
+	if s.MachineType() == infrav1.MachineTypeElasticMetal {
+		return metal.New(s)
+	}
+
+	return instance.New(s)
 }
 
 // Reconcile reconciles all the services in a predetermined order.

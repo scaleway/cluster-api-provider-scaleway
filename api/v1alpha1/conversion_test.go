@@ -6,6 +6,7 @@ import (
 
 	clusterv1beta1 "sigs.k8s.io/cluster-api/api/core/v1beta1" //nolint:staticcheck
 	clusterv1 "sigs.k8s.io/cluster-api/api/core/v1beta2"
+	utilconversion "sigs.k8s.io/cluster-api/util/conversion"
 
 	infrav1 "github.com/scaleway/cluster-api-provider-scaleway/api/v1alpha2"
 )
@@ -1123,5 +1124,108 @@ func TestScalewayMachineTemplate_ConvertFrom(t *testing.T) {
 				t.Fatalf("Conversion mismatch: expected %+v, got %+v", tt.want, dst)
 			}
 		})
+	}
+}
+
+// newElasticMetalMachineSpec returns a v1alpha2 machine spec of an Elastic
+// Metal machine, whose type and Elastic Metal spec do not exist in v1alpha1.
+func newElasticMetalMachineSpec() infrav1.ScalewayMachineSpec {
+	return infrav1.ScalewayMachineSpec{
+		ProviderID:     "scaleway://baremetal/fr-par-2/11111111-1111-1111-1111-111111111111",
+		Type:           infrav1.MachineTypeElasticMetal,
+		CommercialType: "EM-A116X-SSD",
+		ElasticMetal: infrav1.ElasticMetalSpec{
+			Billing: infrav1.BillingModeMonthly,
+			OS: infrav1.ElasticMetalOS{
+				Name:    "Ubuntu",
+				Version: "26.04",
+			},
+			SSHKeyIDs: []infrav1.UUID{"aaaaaaa1-1111-1111-1111-111111111111"},
+		},
+	}
+}
+
+// TestScalewayMachine_ElasticMetalRoundTrip checks that an Elastic Metal
+// machine, which only exists in v1alpha2, keeps its v1alpha2-only fields when
+// it is read and written back through v1alpha1.
+func TestScalewayMachine_ElasticMetalRoundTrip(t *testing.T) {
+	t.Parallel()
+
+	hub := &infrav1.ScalewayMachine{Spec: newElasticMetalMachineSpec()}
+	hub.Name = "machine"
+	hub.Annotations = map[string]string{"foo": "bar"}
+
+	spoke := &ScalewayMachine{}
+	if err := spoke.ConvertFrom(hub); err != nil {
+		t.Fatalf("ConvertFrom() error = %v", err)
+	}
+
+	if _, ok := spoke.Annotations[utilconversion.DataAnnotation]; !ok {
+		t.Fatalf("ConvertFrom() did not set the %s annotation", utilconversion.DataAnnotation)
+	}
+
+	// A v1alpha1 client updates a field that exists in v1alpha1.
+	spoke.Spec.CommercialType = "EM-B111X-SATA"
+
+	got := &infrav1.ScalewayMachine{}
+	if err := spoke.ConvertTo(got); err != nil {
+		t.Fatalf("ConvertTo() error = %v", err)
+	}
+
+	want := newElasticMetalMachineSpec()
+	want.CommercialType = "EM-B111X-SATA"
+
+	if !reflect.DeepEqual(got.Spec, want) {
+		t.Errorf("ConvertTo() spec = %+v, want %+v", got.Spec, want)
+	}
+
+	if !reflect.DeepEqual(got.Annotations, map[string]string{"foo": "bar"}) {
+		t.Errorf("ConvertTo() annotations = %v, want the conversion annotation removed", got.Annotations)
+	}
+}
+
+// TestScalewayMachine_InstanceNoConversionAnnotation checks that instance
+// machines, which convert without loss, get no conversion annotation.
+func TestScalewayMachine_InstanceNoConversionAnnotation(t *testing.T) {
+	t.Parallel()
+
+	hub := &infrav1.ScalewayMachine{Spec: infrav1.ScalewayMachineSpec{
+		Type:           infrav1.MachineTypeInstance,
+		CommercialType: "DEV1-S",
+	}}
+
+	spoke := &ScalewayMachine{}
+	if err := spoke.ConvertFrom(hub); err != nil {
+		t.Fatalf("ConvertFrom() error = %v", err)
+	}
+
+	if _, ok := spoke.Annotations[utilconversion.DataAnnotation]; ok {
+		t.Errorf("ConvertFrom() set the %s annotation on an instance machine", utilconversion.DataAnnotation)
+	}
+}
+
+func TestScalewayMachineTemplate_ElasticMetalRoundTrip(t *testing.T) {
+	t.Parallel()
+
+	hub := &infrav1.ScalewayMachineTemplate{}
+	hub.Name = "template"
+	hub.Spec.Template.Spec = newElasticMetalMachineSpec()
+
+	spoke := &ScalewayMachineTemplate{}
+	if err := spoke.ConvertFrom(hub); err != nil {
+		t.Fatalf("ConvertFrom() error = %v", err)
+	}
+
+	got := &infrav1.ScalewayMachineTemplate{}
+	if err := spoke.ConvertTo(got); err != nil {
+		t.Fatalf("ConvertTo() error = %v", err)
+	}
+
+	if !reflect.DeepEqual(got.Spec, hub.Spec) {
+		t.Errorf("ConvertTo() spec = %+v, want %+v", got.Spec, hub.Spec)
+	}
+
+	if _, ok := got.Annotations[utilconversion.DataAnnotation]; ok {
+		t.Errorf("ConvertTo() kept the %s annotation", utilconversion.DataAnnotation)
 	}
 }

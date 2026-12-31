@@ -1,0 +1,156 @@
+apiVersion: cluster.x-k8s.io/v1beta2
+kind: Cluster
+metadata:
+  name: ${CLUSTER_NAME}
+spec:
+  clusterNetwork:
+    apiServerPort: ${API_SERVER_PORT:=null}
+    pods:
+      cidrBlocks:
+        - 10.244.0.0/16
+  controlPlaneRef:
+    apiGroup: controlplane.cluster.x-k8s.io
+    kind: KubeadmControlPlane
+    name: ${CLUSTER_NAME}-control-plane
+  infrastructureRef:
+    apiGroup: infrastructure.cluster.x-k8s.io
+    kind: ScalewayCluster
+    name: ${CLUSTER_NAME}
+---
+apiVersion: controlplane.cluster.x-k8s.io/v1beta2
+kind: KubeadmControlPlane
+metadata:
+  name: ${CLUSTER_NAME}-control-plane
+spec:
+  kubeadmConfigSpec:
+    initConfiguration:
+      nodeRegistration:
+        kubeletExtraArgs:
+          - name: provider-id
+            value: "scaleway://baremetal/{{ ds.meta_data.zone }}/{{ ds.meta_data.id }}"
+          - name: cloud-provider
+            value: external
+        name: "{{ ds.meta_data.hostname }}"
+    joinConfiguration:
+      nodeRegistration:
+        kubeletExtraArgs:
+          - name: provider-id
+            value: "scaleway://baremetal/{{ ds.meta_data.zone }}/{{ ds.meta_data.id }}"
+          - name: cloud-provider
+            value: external
+        name: "{{ ds.meta_data.hostname }}"
+  machineTemplate:
+    metadata:
+      # Propagated by Cluster API to the Node: identifies Elastic Metal nodes,
+      # e.g. to keep the Scaleway Block Storage CSI node plugin off them.
+      labels:
+        scaleway.node.cluster.x-k8s.io/machine-type: elastic-metal
+    spec:
+      infrastructureRef:
+        apiGroup: infrastructure.cluster.x-k8s.io
+        kind: ScalewayMachineTemplate
+        name: ${CLUSTER_NAME}-control-plane
+  replicas: ${CONTROL_PLANE_MACHINE_COUNT:=1}
+  version: ${KUBERNETES_VERSION}
+---
+apiVersion: infrastructure.cluster.x-k8s.io/v1alpha2
+kind: ScalewayCluster
+metadata:
+  name: ${CLUSTER_NAME}
+  namespace: default
+spec:
+  projectID: ${SCW_PROJECT_ID}
+  region: ${SCW_REGION}
+  scalewaySecretName: ${CLUSTER_NAME}
+  # Elastic Metal is not available in all zones (e.g. not in pl-waw-1): the
+  # control-plane failure domains must be Elastic Metal zones.
+  failureDomains: ${CONTROL_PLANE_FAILURE_DOMAINS}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: ${CLUSTER_NAME}
+type: Opaque
+stringData:
+  SCW_ACCESS_KEY: ${SCW_ACCESS_KEY}
+  SCW_SECRET_KEY: ${SCW_SECRET_KEY}
+---
+apiVersion: infrastructure.cluster.x-k8s.io/v1alpha2
+kind: ScalewayMachineTemplate
+metadata:
+  name: ${CLUSTER_NAME}-control-plane
+spec:
+  template:
+    spec:
+      type: elastic-metal
+      commercialType: ${CONTROL_PLANE_MACHINE_OFFER:=EM-A116X-SSD}
+      elasticMetal:
+        billing: ${CONTROL_PLANE_MACHINE_BILLING:=hourly}
+        sshKeyIDs:
+          - ${CONTROL_PLANE_MACHINE_SSH_KEY_ID}
+        os:
+          name: ${CONTROL_PLANE_MACHINE_OS_NAME:=Ubuntu}
+          version: "${CONTROL_PLANE_MACHINE_OS_VERSION:=26.04}"
+---
+apiVersion: cluster.x-k8s.io/v1beta2
+kind: MachineDeployment
+metadata:
+  name: ${CLUSTER_NAME}-md-0
+spec:
+  clusterName: ${CLUSTER_NAME}
+  replicas: ${WORKER_MACHINE_COUNT:=2}
+  selector:
+    matchLabels: null
+  template:
+    metadata:
+      # Propagated by Cluster API to the Node: identifies Elastic Metal nodes,
+      # e.g. to keep the Scaleway Block Storage CSI node plugin off them.
+      labels:
+        scaleway.node.cluster.x-k8s.io/machine-type: elastic-metal
+    spec:
+      bootstrap:
+        configRef:
+          apiGroup: bootstrap.cluster.x-k8s.io
+          kind: KubeadmConfigTemplate
+          name: ${CLUSTER_NAME}-md-0
+      clusterName: ${CLUSTER_NAME}
+      # Must be a zone where Elastic Metal is available.
+      failureDomain: ${WORKER_FAILURE_DOMAIN}
+      infrastructureRef:
+        apiGroup: infrastructure.cluster.x-k8s.io
+        kind: ScalewayMachineTemplate
+        name: ${CLUSTER_NAME}-md-0
+      version: ${KUBERNETES_VERSION}
+---
+apiVersion: bootstrap.cluster.x-k8s.io/v1beta2
+kind: KubeadmConfigTemplate
+metadata:
+  name: ${CLUSTER_NAME}-md-0
+spec:
+  template:
+    spec:
+      joinConfiguration:
+        nodeRegistration:
+          kubeletExtraArgs:
+            - name: provider-id
+              value: "scaleway://baremetal/{{ ds.meta_data.zone }}/{{ ds.meta_data.id }}"
+            - name: cloud-provider
+              value: external
+          name: "{{ ds.meta_data.hostname }}"
+---
+apiVersion: infrastructure.cluster.x-k8s.io/v1alpha2
+kind: ScalewayMachineTemplate
+metadata:
+  name: ${CLUSTER_NAME}-md-0
+spec:
+  template:
+    spec:
+      type: elastic-metal
+      commercialType: ${WORKER_MACHINE_OFFER:=EM-A116X-SSD}
+      elasticMetal:
+        billing: ${WORKER_MACHINE_BILLING:=hourly}
+        sshKeyIDs:
+          - ${WORKER_MACHINE_SSH_KEY_ID}
+        os:
+          name: ${WORKER_MACHINE_OS_NAME:=Ubuntu}
+          version: "${WORKER_MACHINE_OS_VERSION:=26.04}"

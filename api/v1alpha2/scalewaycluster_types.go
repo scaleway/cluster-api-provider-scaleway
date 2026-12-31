@@ -88,7 +88,7 @@ type ScalewayClusterSpec struct {
 	ScalewaySecretName string `json:"scalewaySecretName,omitempty"`
 
 	// failureDomains is a list of failure domains where the control-plane nodes will be created.
-	// Failure domains correspond to Scaleway zones inside the cluster region (e.g. fr-par-1).
+	// They are Scaleway zones (e.g. fr-par-1) of the cluster region, or of any region without Private Network. Defaults to the Instance zones.
 	// +optional
 	// +listType=set
 	// +kubebuilder:validation:MinItems=1
