@@ -1,0 +1,4 @@
+# The e2e has no SSH public key for the users of the Elastic Metal workers:
+# their SSH access only relies on the IAM SSH keys of elasticMetal.sshKeyIDs.
+- op: remove
+  path: /spec/template/spec/users

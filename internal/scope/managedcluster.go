@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"strings"
 
 	"github.com/scaleway/scaleway-sdk-go/scw"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -49,7 +48,7 @@ func NewManagedCluster(ctx context.Context, params *ManagedClusterParams) (*Mana
 		ScalewayManagedControlPlane: params.ManagedControlPlane,
 	}
 
-	mc.ScalewayClient, err = newScalewayClientForScalewayManagedCluster(ctx, params.Client, params.ManagedCluster)
+	mc.ScalewayClient, err = newScalewayClientForScalewayManagedCluster(ctx, params.Client, params.ManagedCluster, params.ManagedControlPlane)
 	if err != nil {
 		return nil, errors.Join(err, mc.Close(ctx))
 	}
@@ -108,11 +107,7 @@ func (c *ManagedCluster) Cloud() scwClient.Interface {
 // false if the ScalewayManagedControlPlane no longer exists, which only happens
 // while the ScalewayManagedCluster is being deleted.
 func (c *ManagedCluster) IsMulticloud() bool {
-	if c.ScalewayManagedControlPlane == nil {
-		return false
-	}
-
-	return strings.HasPrefix(c.ScalewayManagedControlPlane.Spec.Type, "multicloud")
+	return isMulticloudControlPlane(c.ScalewayManagedControlPlane)
 }
 
 // HasPrivateNetwork returns true if the cluster should have a Private Network.

@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"slices"
 
+	baremetal "github.com/scaleway/scaleway-sdk-go/api/baremetal/v1"
+	baremetalv3 "github.com/scaleway/scaleway-sdk-go/api/baremetal/v3"
 	"github.com/scaleway/scaleway-sdk-go/api/block/v1"
 	domain "github.com/scaleway/scaleway-sdk-go/api/domain/v2beta1"
 	"github.com/scaleway/scaleway-sdk-go/api/instance/v1"
@@ -37,21 +39,39 @@ type Client struct {
 	// Exposed config.
 	secretKey string
 
+	// standaloneMachines indicates the machines use public connectivity only, and
+	// can be in any zone, in any region.
+	standaloneMachines bool
+
 	// Product APIs
 	vpc         VPCAPI
 	vpcgw       VPCGWAPI
 	lb          LBAPI
 	domain      DomainAPI
 	instance    InstanceAPI
+	metal       MetalAPI
+	metalPN     MetalPNAPI
 	block       BlockAPI
 	marketplace MarketplaceAPI
 	ipam        IPAMAPI
 	k8s         K8sAPI
 }
 
+// Option customizes the behavior of a Client.
+type Option func(*Client)
+
+// WithStandaloneMachines indicates the machines of the cluster are not
+// attached to a Private Network: they use public connectivity only, and can
+// be in any zone, in any region, like Elastic Metal machines.
+func WithStandaloneMachines() Option {
+	return func(c *Client) {
+		c.standaloneMachines = true
+	}
+}
+
 // New returns a new Scaleway client based on the provided region and secretData.
 // The secret data must contain a default projectID and credentials.
-func New(region scw.Region, projectID string, secretData map[string][]byte) (*Client, error) {
+func New(region scw.Region, projectID string, secretData map[string][]byte, options ...Option) (*Client, error) {
 	accessKey := string(secretData[scw.ScwAccessKeyEnv])
 	if accessKey == "" {
 		return nil, fmt.Errorf("field %s is missing in secret", scw.ScwAccessKeyEnv)
@@ -78,7 +98,7 @@ func New(region scw.Region, projectID string, secretData map[string][]byte) (*Cl
 		return nil, fmt.Errorf("failed to create scaleway-sdk-go client: %w", err)
 	}
 
-	return &Client{
+	c := &Client{
 		projectID:   projectID,
 		region:      region,
 		secretKey:   secretKey,
@@ -87,11 +107,19 @@ func New(region scw.Region, projectID string, secretData map[string][]byte) (*Cl
 		lb:          lb.NewZonedAPI(client),
 		domain:      domain.NewAPI(client),
 		instance:    instance.NewAPI(client),
+		metal:       baremetal.NewAPI(client),
+		metalPN:     baremetalv3.NewPrivateNetworkAPI(client),
 		block:       block.NewAPI(client),
 		marketplace: marketplace.NewAPI(client),
 		ipam:        ipam.NewAPI(client),
 		k8s:         k8s.NewAPI(client),
-	}, nil
+	}
+
+	for _, option := range options {
+		option(c)
+	}
+
+	return c, nil
 }
 
 // TagsWithoutCreatedBy returns tags on a Scaleway resource, without the "created-by=..."

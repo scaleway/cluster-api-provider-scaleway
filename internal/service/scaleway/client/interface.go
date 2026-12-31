@@ -11,6 +11,7 @@ type Interface interface {
 	K8s
 	LB
 	Marketplace
+	Metal
 	VPC
 	VPCGW
 	Zones

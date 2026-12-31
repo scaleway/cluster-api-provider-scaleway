@@ -10,6 +10,7 @@ import (
 	"k8s.io/utils/ptr"
 	clusterv1beta1 "sigs.k8s.io/cluster-api/api/core/v1beta1" //nolint:staticcheck
 	clusterv1 "sigs.k8s.io/cluster-api/api/core/v1beta2"
+	utilconversion "sigs.k8s.io/cluster-api/util/conversion"
 	"sigs.k8s.io/controller-runtime/pkg/conversion"
 
 	infrav1 "github.com/scaleway/cluster-api-provider-scaleway/api/v1alpha2"
@@ -47,28 +48,105 @@ func (dst *ScalewayClusterTemplate) ConvertFrom(srcRaw conversion.Hub) error {
 func (src *ScalewayMachine) ConvertTo(dstRaw conversion.Hub) error {
 	dst := dstRaw.(*infrav1.ScalewayMachine)
 
-	return Convert_v1alpha1_ScalewayMachine_To_v1alpha2_ScalewayMachine(src, dst, nil)
+	if err := Convert_v1alpha1_ScalewayMachine_To_v1alpha2_ScalewayMachine(src, dst, nil); err != nil {
+		return err
+	}
+
+	// Restore the v1alpha2-only fields, stored in an annotation by
+	// ConvertFrom.
+	restored := &infrav1.ScalewayMachine{}
+	ok, err := unmarshalConversionData(src, dst, restored)
+	if err != nil || !ok {
+		return err
+	}
+
+	restoreHubOnlyMachineSpec(&restored.Spec, &dst.Spec)
+
+	return nil
 }
 
 // ConvertFrom converts the Hub version (v1alpha2) to this ScalewayMachine (v1alpha1).
 func (dst *ScalewayMachine) ConvertFrom(srcRaw conversion.Hub) error {
 	src := srcRaw.(*infrav1.ScalewayMachine)
 
-	return Convert_v1alpha2_ScalewayMachine_To_v1alpha1_ScalewayMachine(src, dst, nil)
+	if err := Convert_v1alpha2_ScalewayMachine_To_v1alpha1_ScalewayMachine(src, dst, nil); err != nil {
+		return err
+	}
+
+	if !hasHubOnlyMachineSpec(&src.Spec) {
+		return nil
+	}
+
+	// Elastic Metal machines are only supported by v1alpha2: preserve the
+	// v1alpha2-only fields in an annotation, so that they are not lost when
+	// the object is written back through v1alpha1.
+	return utilconversion.MarshalData(src, dst)
 }
 
 // ConvertTo converts this ScalewayMachineTemplate (v1alpha1) to the Hub version (v1alpha2).
 func (src *ScalewayMachineTemplate) ConvertTo(dstRaw conversion.Hub) error {
 	dst := dstRaw.(*infrav1.ScalewayMachineTemplate)
 
-	return Convert_v1alpha1_ScalewayMachineTemplate_To_v1alpha2_ScalewayMachineTemplate(src, dst, nil)
+	if err := Convert_v1alpha1_ScalewayMachineTemplate_To_v1alpha2_ScalewayMachineTemplate(src, dst, nil); err != nil {
+		return err
+	}
+
+	// Restore the v1alpha2-only fields, stored in an annotation by
+	// ConvertFrom.
+	restored := &infrav1.ScalewayMachineTemplate{}
+	ok, err := unmarshalConversionData(src, dst, restored)
+	if err != nil || !ok {
+		return err
+	}
+
+	restoreHubOnlyMachineSpec(&restored.Spec.Template.Spec, &dst.Spec.Template.Spec)
+
+	return nil
 }
 
 // ConvertFrom converts the Hub version (v1alpha2) to this ScalewayMachineTemplate (v1alpha1).
 func (dst *ScalewayMachineTemplate) ConvertFrom(srcRaw conversion.Hub) error {
 	src := srcRaw.(*infrav1.ScalewayMachineTemplate)
 
-	return Convert_v1alpha2_ScalewayMachineTemplate_To_v1alpha1_ScalewayMachineTemplate(src, dst, nil)
+	if err := Convert_v1alpha2_ScalewayMachineTemplate_To_v1alpha1_ScalewayMachineTemplate(src, dst, nil); err != nil {
+		return err
+	}
+
+	if !hasHubOnlyMachineSpec(&src.Spec.Template.Spec) {
+		return nil
+	}
+
+	// Elastic Metal machines are only supported by v1alpha2: preserve the
+	// v1alpha2-only fields in an annotation, so that they are not lost when
+	// the object is written back through v1alpha1.
+	return utilconversion.MarshalData(src, dst)
+}
+
+func hasHubOnlyMachineSpec(spec *infrav1.ScalewayMachineSpec) bool {
+	return (spec.Type != "" && spec.Type != infrav1.MachineTypeInstance) ||
+		!reflect.DeepEqual(spec.ElasticMetal, infrav1.ElasticMetalSpec{})
+}
+
+func restoreHubOnlyMachineSpec(restored, dst *infrav1.ScalewayMachineSpec) {
+	dst.Type = restored.Type
+	dst.ElasticMetal = restored.ElasticMetal
+}
+
+// unmarshalConversionData unmarshals the conversion annotation of src into restored and
+// removes it from src and dst. It returns false if src has no conversion annotation.
+func unmarshalConversionData(src, dst metav1.Object, restored any) (bool, error) {
+	ok, err := utilconversion.UnmarshalData(src, restored)
+	if err != nil || !ok {
+		return ok, err
+	}
+
+	// The converted object may not share the annotations map of src.
+	if annotations := dst.GetAnnotations(); annotations != nil {
+		delete(annotations, utilconversion.DataAnnotation)
+		dst.SetAnnotations(annotations)
+	}
+
+	return true, nil
 }
 
 // ConvertTo converts this ScalewayManagedCluster (v1alpha1) to the Hub version (v1alpha2).

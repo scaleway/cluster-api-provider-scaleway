@@ -71,11 +71,12 @@ func (s *scalewayClusterService) delete(ctx context.Context) error {
 // based on which Scaleway Availability Zones are available in the cluster location
 // and the FailureDomains requested by user.
 func (s *scalewayClusterService) setFailureDomainsForLocation() error {
-	availableZones := s.scope.ScalewayClient.GetZones()
-
 	var failureDomains []scw.Zone
 
 	if len(s.scope.ScalewayCluster.Spec.FailureDomains) > 0 {
+		// Requested failure domains may be any Instance or Elastic Metal zone where machines can be placed.
+		availableZones := s.scope.ScalewayClient.GetMachineZones()
+
 		for _, failureDomain := range s.scope.ScalewayCluster.Spec.FailureDomains {
 			requestedZone, err := scw.ParseZone(string(failureDomain))
 			if err != nil {
@@ -92,7 +93,8 @@ func (s *scalewayClusterService) setFailureDomainsForLocation() error {
 			failureDomains = append(failureDomains, requestedZone)
 		}
 	} else {
-		failureDomains = availableZones
+		// Default to the Instance zones: an Elastic Metal control plane must request its zones.
+		failureDomains = s.scope.ScalewayClient.GetZones()
 	}
 
 	s.scope.SetFailureDomains(failureDomains)

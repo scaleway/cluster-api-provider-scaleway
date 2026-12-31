@@ -14,6 +14,7 @@ type IPAMAPI interface {
 
 type IPAM interface {
 	FindPrivateNICIPs(ctx context.Context, privateNICID string) ([]*ipam.IP, error)
+	FindBaremetalPrivateNICIPs(ctx context.Context, privateNICID string) ([]*ipam.IP, error)
 	FindLBServersIPs(ctx context.Context, privateNetworkID string, lbIDs []string) ([]*ipam.IP, error)
 	FindAvailableIPs(ctx context.Context, privateNetworkID string) ([]*ipam.IP, error)
 	CleanAvailableIPs(ctx context.Context, privateNetworkID string) error
@@ -23,6 +24,23 @@ func (c *Client) FindPrivateNICIPs(ctx context.Context, privateNICID string) ([]
 	ips, err := c.ipam.ListIPs(&ipam.ListIPsRequest{
 		ProjectID:    &c.projectID,
 		ResourceType: ipam.ResourceTypeInstancePrivateNic,
+		ResourceID:   &privateNICID,
+		IsIPv6:       new(false),
+	}, scw.WithContext(ctx), scw.WithAllPages())
+	if err != nil {
+		return nil, newCallError("ListIPs", err)
+	}
+
+	return ips.IPs, nil
+}
+
+// FindBaremetalPrivateNICIPs returns the IPv4 IPs of the Private NIC of an
+// Elastic Metal server in IPAM. The private NIC ID is the ID of the Elastic
+// Metal server's Private Network attachment (ServerPrivateNetwork).
+func (c *Client) FindBaremetalPrivateNICIPs(ctx context.Context, privateNICID string) ([]*ipam.IP, error) {
+	ips, err := c.ipam.ListIPs(&ipam.ListIPsRequest{
+		ProjectID:    &c.projectID,
+		ResourceType: ipam.ResourceTypeBaremetalPrivateNic,
 		ResourceID:   &privateNICID,
 		IsIPv6:       new(false),
 	}, scw.WithContext(ctx), scw.WithAllPages())

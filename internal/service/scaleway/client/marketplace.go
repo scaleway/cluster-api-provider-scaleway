@@ -28,7 +28,7 @@ func (c *Client) GetLocalImageByLabel(
 	imageLabel string,
 	imageType marketplace.LocalImageType,
 ) (*marketplace.LocalImage, error) {
-	if err := c.validateZone(c.instance, zone); err != nil {
+	if err := c.validateMachineZone(c.instance, zone); err != nil {
 		return nil, err
 	}
 

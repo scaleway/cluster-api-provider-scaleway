@@ -696,11 +696,12 @@ func TestClient_CreatePool(t *testing.T) {
 		upgradePolicy    *k8s.CreatePoolRequestUpgradePolicy
 	}
 	tests := []struct {
-		name    string
-		args    args
-		want    *k8s.Pool
-		wantErr bool
-		expect  func(d *mock_client.MockK8sAPIMockRecorder)
+		name               string
+		standaloneMachines bool
+		args               args
+		want               *k8s.Pool
+		wantErr            bool
+		expect             func(d *mock_client.MockK8sAPIMockRecorder)
 	}{
 		{
 			name: "create pool",
@@ -771,6 +772,51 @@ func TestClient_CreatePool(t *testing.T) {
 				}, nil)
 			},
 		},
+		{
+			// Pools of multicloud managed clusters can be in any zone, in
+			// any region.
+			name:               "create pool in another region, standalone machines",
+			standaloneMachines: true,
+			args: args{
+				ctx:            context.TODO(),
+				zone:           scw.ZoneNlAms1,
+				clusterID:      clusterID,
+				name:           "mypool",
+				nodeType:       "DEV1-S",
+				autoscaling:    true,
+				size:           1,
+				rootVolumeType: k8s.PoolVolumeTypeBSSD,
+				upgradePolicy:  &k8s.CreatePoolRequestUpgradePolicy{},
+			},
+			want: &k8s.Pool{
+				ID:   poolID,
+				Name: "mypool",
+			},
+			expect: func(d *mock_client.MockK8sAPIMockRecorder) {
+				d.CreatePool(gomock.Any(), gomock.Any()).Return(&k8s.Pool{
+					ID:   poolID,
+					Name: "mypool",
+				}, nil)
+			},
+		},
+		{
+			// Pools of other managed clusters are attached to the Private
+			// Network of the cluster: they must be in its region.
+			name: "create pool in another region, machines attached to a Private Network",
+			args: args{
+				ctx:            context.TODO(),
+				zone:           scw.ZoneNlAms1,
+				clusterID:      clusterID,
+				name:           "mypool",
+				nodeType:       "DEV1-S",
+				autoscaling:    true,
+				size:           1,
+				rootVolumeType: k8s.PoolVolumeTypeBSSD,
+				upgradePolicy:  &k8s.CreatePoolRequestUpgradePolicy{},
+			},
+			wantErr: true,
+			expect:  func(*mock_client.MockK8sAPIMockRecorder) {},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -783,8 +829,18 @@ func TestClient_CreatePool(t *testing.T) {
 
 			tt.expect(k8sMock.EXPECT())
 
+			instanceMock := mock_client.NewMockInstanceAPI(mockCtrl)
+			instanceMock.EXPECT().Zones().Return([]scw.Zone{
+				scw.ZoneFrPar1, scw.ZoneFrPar2, scw.ZoneFrPar3,
+				scw.ZoneNlAms1, scw.ZoneNlAms2, scw.ZoneNlAms3,
+				scw.ZonePlWaw1, scw.ZonePlWaw2, scw.ZonePlWaw3,
+			}).AnyTimes()
+
 			c := &Client{
-				k8s: k8sMock,
+				region:             scw.RegionFrPar,
+				instance:           instanceMock,
+				k8s:                k8sMock,
+				standaloneMachines: tt.standaloneMachines,
 			}
 			got, err := c.CreatePool(tt.args.ctx, tt.args.zone, tt.args.clusterID, tt.args.name, tt.args.nodeType, tt.args.placementGroupID, tt.args.securityGroupID, tt.args.autoscaling, tt.args.autohealing, tt.args.publicIPDisabled, tt.args.size, tt.args.minSize, tt.args.maxSize, tt.args.tags, tt.args.kubeletArgs, tt.args.labels, tt.args.rootVolumeType, tt.args.rootVolumeSizeGB, tt.args.upgradePolicy)
 			if (err != nil) != tt.wantErr {

@@ -79,6 +79,16 @@ E2E_CONF_FILE ?= $(ROOT_DIR)/test/e2e/config/scaleway.yaml
 E2E_CONF_FILE_ENVSUBST := $(ROOT_DIR)/test/e2e/config/scaleway-envsubst.yaml
 E2E_V1BETA2_TEMPLATES := $(ROOT_DIR)/test/e2e/data/infrastructure-scaleway/v1beta2
 E2E_FOCUS ?= ""
+# Ginkgo label filter of the e2e specs, e.g. elastic-metal to run the Elastic
+# Metal specs only.
+E2E_LABEL_FILTER ?=
+# The Elastic Metal specs take up to 2 hours each (server delivery, OS install
+# and provisioning): two of them may run in a row on a Ginkgo node.
+E2E_TIMEOUT ?= $(if $(findstring elastic-metal,$(E2E_LABEL_FILTER)),7h,5h)
+# How long a ScalewayMachine may report the same non-transient error (e.g. an
+# Elastic Metal offer out of stock) before the e2e spec fails: 0 fails as soon
+# as an error is reported.
+E2E_MACHINE_ERROR_TIMEOUT ?= 2m
 
 .PHONY: setup-test-e2e
 setup-test-e2e: ## Set up a Kind cluster for e2e tests if it does not exist
@@ -93,11 +103,14 @@ generate-e2e: kustomize ## Generate templates for e2e
 	$(KUSTOMIZE) build $(E2E_V1BETA2_TEMPLATES)/cluster-template --load-restrictor LoadRestrictionsNone > $(E2E_V1BETA2_TEMPLATES)/cluster-template.yaml
 	$(KUSTOMIZE) build $(E2E_V1BETA2_TEMPLATES)/cluster-template-private-network --load-restrictor LoadRestrictionsNone > $(E2E_V1BETA2_TEMPLATES)/cluster-template-private-network.yaml
 	$(KUSTOMIZE) build $(E2E_V1BETA2_TEMPLATES)/cluster-template-managed --load-restrictor LoadRestrictionsNone > $(E2E_V1BETA2_TEMPLATES)/cluster-template-managed.yaml
+	$(KUSTOMIZE) build $(E2E_V1BETA2_TEMPLATES)/cluster-template-instance-em --load-restrictor LoadRestrictionsNone > $(E2E_V1BETA2_TEMPLATES)/cluster-template-instance-em.yaml
+	$(KUSTOMIZE) build $(E2E_V1BETA2_TEMPLATES)/cluster-template-elastic-metal-private-network --load-restrictor LoadRestrictionsNone > $(E2E_V1BETA2_TEMPLATES)/cluster-template-elastic-metal-private-network.yaml
+	$(KUSTOMIZE) build $(E2E_V1BETA2_TEMPLATES)/cluster-template-instance-em-private-network --load-restrictor LoadRestrictionsNone > $(E2E_V1BETA2_TEMPLATES)/cluster-template-instance-em-private-network.yaml
 
 .PHONY: test-e2e
 test-e2e: setup-test-e2e generate-e2e docker-build envsubst ginkgo build-installer fmt vet ## Run the e2e tests. Expected an isolated environment using Kind.
 	MANAGER_IMAGE=$(IMG) $(ENVSUBST) < $(E2E_CONF_FILE) > $(E2E_CONF_FILE_ENVSUBST)
-	KIND_CLUSTER=$(KIND_CLUSTER) KUBECONFIG=$(KIND_KUBECONFIG) $(GINKGO) run -v --tags=e2e --nodes=2 --focus=$(E2E_FOCUS) ./test/e2e/ -- \
+	KIND_CLUSTER=$(KIND_CLUSTER) KUBECONFIG=$(KIND_KUBECONFIG) E2E_MACHINE_ERROR_TIMEOUT=$(E2E_MACHINE_ERROR_TIMEOUT) $(GINKGO) run -v --tags=e2e --nodes=2 --timeout=$(E2E_TIMEOUT) --focus=$(E2E_FOCUS) --label-filter="$(E2E_LABEL_FILTER)" ./test/e2e/ -- \
 		-e2e.config $(E2E_CONF_FILE_ENVSUBST) \
 		-e2e.use-existing-cluster \
 		-e2e.artifacts-folder=$(E2E_ARTIFACTS)
@@ -242,8 +255,8 @@ GOLANGCI_LINT_VERSION ?= v2.16.0
 NILAWAY_VERSION ?= latest
 MOCKGEN_VERSION ?= v0.6.0
 ENVSUBST_VERSION ?=latest
-GINKGO_VERSION ?= v2.28.1
-CONVERSION_GEN_VERSION ?= v0.35.1
+GINKGO_VERSION ?= v2.39.1
+CONVERSION_GEN_VERSION ?= v0.38.0
 
 #ENVTEST_VERSION is the controller-runtime version to use for setup-envtest, derived from go.mod
 ENVTEST_VERSION ?= $(shell v='$(call gomodver,sigs.k8s.io/controller-runtime)'; \

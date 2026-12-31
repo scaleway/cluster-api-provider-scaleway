@@ -58,7 +58,7 @@ func NewManagedControlPlane(ctx context.Context, params *ManagedControlPlanePara
 		ScalewayManagedControlPlane: params.ManagedControlPlane,
 	}
 
-	mcp.ScalewayClient, err = newScalewayClientForScalewayManagedCluster(ctx, params.Client, params.ManagedCluster)
+	mcp.ScalewayClient, err = newScalewayClientForScalewayManagedCluster(ctx, params.Client, params.ManagedCluster, params.ManagedControlPlane)
 	if err != nil {
 		return nil, errors.Join(err, mcp.Close(ctx))
 	}

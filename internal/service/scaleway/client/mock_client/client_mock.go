@@ -14,6 +14,9 @@ import (
 	io "io"
 	reflect "reflect"
 
+	v1alpha2 "github.com/scaleway/cluster-api-provider-scaleway/api/v1alpha2"
+	baremetal "github.com/scaleway/scaleway-sdk-go/api/baremetal/v1"
+	baremetal0 "github.com/scaleway/scaleway-sdk-go/api/baremetal/v3"
 	block "github.com/scaleway/scaleway-sdk-go/api/block/v1"
 	domain "github.com/scaleway/scaleway-sdk-go/api/domain/v2beta1"
 	instance "github.com/scaleway/scaleway-sdk-go/api/instance/v1"
@@ -85,6 +88,45 @@ func (c *MockInterfaceAddBackendServerCall) Do(f func(context.Context, scw.Zone,
 
 // DoAndReturn rewrite *gomock.Call.DoAndReturn
 func (c *MockInterfaceAddBackendServerCall) DoAndReturn(f func(context.Context, scw.Zone, string, string) error) *MockInterfaceAddBackendServerCall {
+	c.Call = c.Call.DoAndReturn(f)
+	return c
+}
+
+// AddServerPrivateNetwork mocks base method.
+func (m *MockInterface) AddServerPrivateNetwork(ctx context.Context, zone scw.Zone, serverID, privateNetworkID string) (*baremetal0.ServerPrivateNetwork, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "AddServerPrivateNetwork", ctx, zone, serverID, privateNetworkID)
+	ret0, _ := ret[0].(*baremetal0.ServerPrivateNetwork)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// AddServerPrivateNetwork indicates an expected call of AddServerPrivateNetwork.
+func (mr *MockInterfaceMockRecorder) AddServerPrivateNetwork(ctx, zone, serverID, privateNetworkID any) *MockInterfaceAddServerPrivateNetworkCall {
+	mr.mock.ctrl.T.Helper()
+	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AddServerPrivateNetwork", reflect.TypeOf((*MockInterface)(nil).AddServerPrivateNetwork), ctx, zone, serverID, privateNetworkID)
+	return &MockInterfaceAddServerPrivateNetworkCall{Call: call}
+}
+
+// MockInterfaceAddServerPrivateNetworkCall wrap *gomock.Call
+type MockInterfaceAddServerPrivateNetworkCall struct {
+	*gomock.Call
+}
+
+// Return rewrite *gomock.Call.Return
+func (c *MockInterfaceAddServerPrivateNetworkCall) Return(arg0 *baremetal0.ServerPrivateNetwork, arg1 error) *MockInterfaceAddServerPrivateNetworkCall {
+	c.Call = c.Call.Return(arg0, arg1)
+	return c
+}
+
+// Do rewrite *gomock.Call.Do
+func (c *MockInterfaceAddServerPrivateNetworkCall) Do(f func(context.Context, scw.Zone, string, string) (*baremetal0.ServerPrivateNetwork, error)) *MockInterfaceAddServerPrivateNetworkCall {
+	c.Call = c.Call.Do(f)
+	return c
+}
+
+// DoAndReturn rewrite *gomock.Call.DoAndReturn
+func (c *MockInterfaceAddServerPrivateNetworkCall) DoAndReturn(f func(context.Context, scw.Zone, string, string) (*baremetal0.ServerPrivateNetwork, error)) *MockInterfaceAddServerPrivateNetworkCall {
 	c.Call = c.Call.DoAndReturn(f)
 	return c
 }
@@ -548,6 +590,45 @@ func (c *MockInterfaceCreateLBACLCall) Do(f func(context.Context, scw.Zone, stri
 
 // DoAndReturn rewrite *gomock.Call.DoAndReturn
 func (c *MockInterfaceCreateLBACLCall) DoAndReturn(f func(context.Context, scw.Zone, string, string, int32, lb.ACLActionType, []string) error) *MockInterfaceCreateLBACLCall {
+	c.Call = c.Call.DoAndReturn(f)
+	return c
+}
+
+// CreateMetalServer mocks base method.
+func (m *MockInterface) CreateMetalServer(ctx context.Context, zone scw.Zone, name, offerID string, optionIDs, tags []string) (*baremetal.Server, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CreateMetalServer", ctx, zone, name, offerID, optionIDs, tags)
+	ret0, _ := ret[0].(*baremetal.Server)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CreateMetalServer indicates an expected call of CreateMetalServer.
+func (mr *MockInterfaceMockRecorder) CreateMetalServer(ctx, zone, name, offerID, optionIDs, tags any) *MockInterfaceCreateMetalServerCall {
+	mr.mock.ctrl.T.Helper()
+	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateMetalServer", reflect.TypeOf((*MockInterface)(nil).CreateMetalServer), ctx, zone, name, offerID, optionIDs, tags)
+	return &MockInterfaceCreateMetalServerCall{Call: call}
+}
+
+// MockInterfaceCreateMetalServerCall wrap *gomock.Call
+type MockInterfaceCreateMetalServerCall struct {
+	*gomock.Call
+}
+
+// Return rewrite *gomock.Call.Return
+func (c *MockInterfaceCreateMetalServerCall) Return(arg0 *baremetal.Server, arg1 error) *MockInterfaceCreateMetalServerCall {
+	c.Call = c.Call.Return(arg0, arg1)
+	return c
+}
+
+// Do rewrite *gomock.Call.Do
+func (c *MockInterfaceCreateMetalServerCall) Do(f func(context.Context, scw.Zone, string, string, []string, []string) (*baremetal.Server, error)) *MockInterfaceCreateMetalServerCall {
+	c.Call = c.Call.Do(f)
+	return c
+}
+
+// DoAndReturn rewrite *gomock.Call.DoAndReturn
+func (c *MockInterfaceCreateMetalServerCall) DoAndReturn(f func(context.Context, scw.Zone, string, string, []string, []string) (*baremetal.Server, error)) *MockInterfaceCreateMetalServerCall {
 	c.Call = c.Call.DoAndReturn(f)
 	return c
 }
@@ -1089,6 +1170,44 @@ func (c *MockInterfaceDeleteLBACLCall) DoAndReturn(f func(context.Context, scw.Z
 	return c
 }
 
+// DeleteMetalServer mocks base method.
+func (m *MockInterface) DeleteMetalServer(ctx context.Context, zone scw.Zone, serverID string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteMetalServer", ctx, zone, serverID)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteMetalServer indicates an expected call of DeleteMetalServer.
+func (mr *MockInterfaceMockRecorder) DeleteMetalServer(ctx, zone, serverID any) *MockInterfaceDeleteMetalServerCall {
+	mr.mock.ctrl.T.Helper()
+	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteMetalServer", reflect.TypeOf((*MockInterface)(nil).DeleteMetalServer), ctx, zone, serverID)
+	return &MockInterfaceDeleteMetalServerCall{Call: call}
+}
+
+// MockInterfaceDeleteMetalServerCall wrap *gomock.Call
+type MockInterfaceDeleteMetalServerCall struct {
+	*gomock.Call
+}
+
+// Return rewrite *gomock.Call.Return
+func (c *MockInterfaceDeleteMetalServerCall) Return(arg0 error) *MockInterfaceDeleteMetalServerCall {
+	c.Call = c.Call.Return(arg0)
+	return c
+}
+
+// Do rewrite *gomock.Call.Do
+func (c *MockInterfaceDeleteMetalServerCall) Do(f func(context.Context, scw.Zone, string) error) *MockInterfaceDeleteMetalServerCall {
+	c.Call = c.Call.Do(f)
+	return c
+}
+
+// DoAndReturn rewrite *gomock.Call.DoAndReturn
+func (c *MockInterfaceDeleteMetalServerCall) DoAndReturn(f func(context.Context, scw.Zone, string) error) *MockInterfaceDeleteMetalServerCall {
+	c.Call = c.Call.DoAndReturn(f)
+	return c
+}
+
 // DeletePool mocks base method.
 func (m *MockInterface) DeletePool(ctx context.Context, id string) error {
 	m.ctrl.T.Helper()
@@ -1352,6 +1471,45 @@ func (c *MockInterfaceFindAvailableIPsCall) Do(f func(context.Context, string) (
 
 // DoAndReturn rewrite *gomock.Call.DoAndReturn
 func (c *MockInterfaceFindAvailableIPsCall) DoAndReturn(f func(context.Context, string) ([]*ipam.IP, error)) *MockInterfaceFindAvailableIPsCall {
+	c.Call = c.Call.DoAndReturn(f)
+	return c
+}
+
+// FindBaremetalPrivateNICIPs mocks base method.
+func (m *MockInterface) FindBaremetalPrivateNICIPs(ctx context.Context, privateNICID string) ([]*ipam.IP, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "FindBaremetalPrivateNICIPs", ctx, privateNICID)
+	ret0, _ := ret[0].([]*ipam.IP)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// FindBaremetalPrivateNICIPs indicates an expected call of FindBaremetalPrivateNICIPs.
+func (mr *MockInterfaceMockRecorder) FindBaremetalPrivateNICIPs(ctx, privateNICID any) *MockInterfaceFindBaremetalPrivateNICIPsCall {
+	mr.mock.ctrl.T.Helper()
+	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindBaremetalPrivateNICIPs", reflect.TypeOf((*MockInterface)(nil).FindBaremetalPrivateNICIPs), ctx, privateNICID)
+	return &MockInterfaceFindBaremetalPrivateNICIPsCall{Call: call}
+}
+
+// MockInterfaceFindBaremetalPrivateNICIPsCall wrap *gomock.Call
+type MockInterfaceFindBaremetalPrivateNICIPsCall struct {
+	*gomock.Call
+}
+
+// Return rewrite *gomock.Call.Return
+func (c *MockInterfaceFindBaremetalPrivateNICIPsCall) Return(arg0 []*ipam.IP, arg1 error) *MockInterfaceFindBaremetalPrivateNICIPsCall {
+	c.Call = c.Call.Return(arg0, arg1)
+	return c
+}
+
+// Do rewrite *gomock.Call.Do
+func (c *MockInterfaceFindBaremetalPrivateNICIPsCall) Do(f func(context.Context, string) ([]*ipam.IP, error)) *MockInterfaceFindBaremetalPrivateNICIPsCall {
+	c.Call = c.Call.Do(f)
+	return c
+}
+
+// DoAndReturn rewrite *gomock.Call.DoAndReturn
+func (c *MockInterfaceFindBaremetalPrivateNICIPsCall) DoAndReturn(f func(context.Context, string) ([]*ipam.IP, error)) *MockInterfaceFindBaremetalPrivateNICIPsCall {
 	c.Call = c.Call.DoAndReturn(f)
 	return c
 }
@@ -1824,6 +1982,123 @@ func (c *MockInterfaceFindLBsCall) DoAndReturn(f func(context.Context, []string)
 	return c
 }
 
+// FindMetalServer mocks base method.
+func (m *MockInterface) FindMetalServer(ctx context.Context, zone scw.Zone, tags []string) (*baremetal.Server, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "FindMetalServer", ctx, zone, tags)
+	ret0, _ := ret[0].(*baremetal.Server)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// FindMetalServer indicates an expected call of FindMetalServer.
+func (mr *MockInterfaceMockRecorder) FindMetalServer(ctx, zone, tags any) *MockInterfaceFindMetalServerCall {
+	mr.mock.ctrl.T.Helper()
+	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindMetalServer", reflect.TypeOf((*MockInterface)(nil).FindMetalServer), ctx, zone, tags)
+	return &MockInterfaceFindMetalServerCall{Call: call}
+}
+
+// MockInterfaceFindMetalServerCall wrap *gomock.Call
+type MockInterfaceFindMetalServerCall struct {
+	*gomock.Call
+}
+
+// Return rewrite *gomock.Call.Return
+func (c *MockInterfaceFindMetalServerCall) Return(arg0 *baremetal.Server, arg1 error) *MockInterfaceFindMetalServerCall {
+	c.Call = c.Call.Return(arg0, arg1)
+	return c
+}
+
+// Do rewrite *gomock.Call.Do
+func (c *MockInterfaceFindMetalServerCall) Do(f func(context.Context, scw.Zone, []string) (*baremetal.Server, error)) *MockInterfaceFindMetalServerCall {
+	c.Call = c.Call.Do(f)
+	return c
+}
+
+// DoAndReturn rewrite *gomock.Call.DoAndReturn
+func (c *MockInterfaceFindMetalServerCall) DoAndReturn(f func(context.Context, scw.Zone, []string) (*baremetal.Server, error)) *MockInterfaceFindMetalServerCall {
+	c.Call = c.Call.DoAndReturn(f)
+	return c
+}
+
+// FindOS mocks base method.
+func (m *MockInterface) FindOS(ctx context.Context, zone scw.Zone, offerID, name, version string) (*baremetal.OS, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "FindOS", ctx, zone, offerID, name, version)
+	ret0, _ := ret[0].(*baremetal.OS)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// FindOS indicates an expected call of FindOS.
+func (mr *MockInterfaceMockRecorder) FindOS(ctx, zone, offerID, name, version any) *MockInterfaceFindOSCall {
+	mr.mock.ctrl.T.Helper()
+	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindOS", reflect.TypeOf((*MockInterface)(nil).FindOS), ctx, zone, offerID, name, version)
+	return &MockInterfaceFindOSCall{Call: call}
+}
+
+// MockInterfaceFindOSCall wrap *gomock.Call
+type MockInterfaceFindOSCall struct {
+	*gomock.Call
+}
+
+// Return rewrite *gomock.Call.Return
+func (c *MockInterfaceFindOSCall) Return(arg0 *baremetal.OS, arg1 error) *MockInterfaceFindOSCall {
+	c.Call = c.Call.Return(arg0, arg1)
+	return c
+}
+
+// Do rewrite *gomock.Call.Do
+func (c *MockInterfaceFindOSCall) Do(f func(context.Context, scw.Zone, string, string, string) (*baremetal.OS, error)) *MockInterfaceFindOSCall {
+	c.Call = c.Call.Do(f)
+	return c
+}
+
+// DoAndReturn rewrite *gomock.Call.DoAndReturn
+func (c *MockInterfaceFindOSCall) DoAndReturn(f func(context.Context, scw.Zone, string, string, string) (*baremetal.OS, error)) *MockInterfaceFindOSCall {
+	c.Call = c.Call.DoAndReturn(f)
+	return c
+}
+
+// FindOffer mocks base method.
+func (m *MockInterface) FindOffer(ctx context.Context, zone scw.Zone, name string, subscriptionPeriod baremetal.OfferSubscriptionPeriod) (*baremetal.Offer, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "FindOffer", ctx, zone, name, subscriptionPeriod)
+	ret0, _ := ret[0].(*baremetal.Offer)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// FindOffer indicates an expected call of FindOffer.
+func (mr *MockInterfaceMockRecorder) FindOffer(ctx, zone, name, subscriptionPeriod any) *MockInterfaceFindOfferCall {
+	mr.mock.ctrl.T.Helper()
+	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindOffer", reflect.TypeOf((*MockInterface)(nil).FindOffer), ctx, zone, name, subscriptionPeriod)
+	return &MockInterfaceFindOfferCall{Call: call}
+}
+
+// MockInterfaceFindOfferCall wrap *gomock.Call
+type MockInterfaceFindOfferCall struct {
+	*gomock.Call
+}
+
+// Return rewrite *gomock.Call.Return
+func (c *MockInterfaceFindOfferCall) Return(arg0 *baremetal.Offer, arg1 error) *MockInterfaceFindOfferCall {
+	c.Call = c.Call.Return(arg0, arg1)
+	return c
+}
+
+// Do rewrite *gomock.Call.Do
+func (c *MockInterfaceFindOfferCall) Do(f func(context.Context, scw.Zone, string, baremetal.OfferSubscriptionPeriod) (*baremetal.Offer, error)) *MockInterfaceFindOfferCall {
+	c.Call = c.Call.Do(f)
+	return c
+}
+
+// DoAndReturn rewrite *gomock.Call.DoAndReturn
+func (c *MockInterfaceFindOfferCall) DoAndReturn(f func(context.Context, scw.Zone, string, baremetal.OfferSubscriptionPeriod) (*baremetal.Offer, error)) *MockInterfaceFindOfferCall {
+	c.Call = c.Call.DoAndReturn(f)
+	return c
+}
+
 // FindPlacementGroup mocks base method.
 func (m *MockInterface) FindPlacementGroup(ctx context.Context, zone scw.Zone, name string) (*instance.PlacementGroup, error) {
 	m.ctrl.T.Helper()
@@ -2252,6 +2527,83 @@ func (c *MockInterfaceGetLocalImageByLabelCall) DoAndReturn(f func(context.Conte
 	return c
 }
 
+// GetMachineZones mocks base method.
+func (m *MockInterface) GetMachineZones() []scw.Zone {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetMachineZones")
+	ret0, _ := ret[0].([]scw.Zone)
+	return ret0
+}
+
+// GetMachineZones indicates an expected call of GetMachineZones.
+func (mr *MockInterfaceMockRecorder) GetMachineZones() *MockInterfaceGetMachineZonesCall {
+	mr.mock.ctrl.T.Helper()
+	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetMachineZones", reflect.TypeOf((*MockInterface)(nil).GetMachineZones))
+	return &MockInterfaceGetMachineZonesCall{Call: call}
+}
+
+// MockInterfaceGetMachineZonesCall wrap *gomock.Call
+type MockInterfaceGetMachineZonesCall struct {
+	*gomock.Call
+}
+
+// Return rewrite *gomock.Call.Return
+func (c *MockInterfaceGetMachineZonesCall) Return(arg0 []scw.Zone) *MockInterfaceGetMachineZonesCall {
+	c.Call = c.Call.Return(arg0)
+	return c
+}
+
+// Do rewrite *gomock.Call.Do
+func (c *MockInterfaceGetMachineZonesCall) Do(f func() []scw.Zone) *MockInterfaceGetMachineZonesCall {
+	c.Call = c.Call.Do(f)
+	return c
+}
+
+// DoAndReturn rewrite *gomock.Call.DoAndReturn
+func (c *MockInterfaceGetMachineZonesCall) DoAndReturn(f func() []scw.Zone) *MockInterfaceGetMachineZonesCall {
+	c.Call = c.Call.DoAndReturn(f)
+	return c
+}
+
+// GetOS mocks base method.
+func (m *MockInterface) GetOS(ctx context.Context, zone scw.Zone, osID string) (*baremetal.OS, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetOS", ctx, zone, osID)
+	ret0, _ := ret[0].(*baremetal.OS)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetOS indicates an expected call of GetOS.
+func (mr *MockInterfaceMockRecorder) GetOS(ctx, zone, osID any) *MockInterfaceGetOSCall {
+	mr.mock.ctrl.T.Helper()
+	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOS", reflect.TypeOf((*MockInterface)(nil).GetOS), ctx, zone, osID)
+	return &MockInterfaceGetOSCall{Call: call}
+}
+
+// MockInterfaceGetOSCall wrap *gomock.Call
+type MockInterfaceGetOSCall struct {
+	*gomock.Call
+}
+
+// Return rewrite *gomock.Call.Return
+func (c *MockInterfaceGetOSCall) Return(arg0 *baremetal.OS, arg1 error) *MockInterfaceGetOSCall {
+	c.Call = c.Call.Return(arg0, arg1)
+	return c
+}
+
+// Do rewrite *gomock.Call.Do
+func (c *MockInterfaceGetOSCall) Do(f func(context.Context, scw.Zone, string) (*baremetal.OS, error)) *MockInterfaceGetOSCall {
+	c.Call = c.Call.Do(f)
+	return c
+}
+
+// DoAndReturn rewrite *gomock.Call.DoAndReturn
+func (c *MockInterfaceGetOSCall) DoAndReturn(f func(context.Context, scw.Zone, string) (*baremetal.OS, error)) *MockInterfaceGetOSCall {
+	c.Call = c.Call.DoAndReturn(f)
+	return c
+}
+
 // GetPrivateNetwork mocks base method.
 func (m *MockInterface) GetPrivateNetwork(ctx context.Context, privateNetworkID string) (*vpc.PrivateNetwork, error) {
 	m.ctrl.T.Helper()
@@ -2368,6 +2720,45 @@ func (c *MockInterfaceGetZoneOrDefaultCall) DoAndReturn(f func(string) (scw.Zone
 	return c
 }
 
+// GetZoneOrDefaultForMachine mocks base method.
+func (m *MockInterface) GetZoneOrDefaultForMachine(zone string, machineType v1alpha2.MachineType) (scw.Zone, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetZoneOrDefaultForMachine", zone, machineType)
+	ret0, _ := ret[0].(scw.Zone)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetZoneOrDefaultForMachine indicates an expected call of GetZoneOrDefaultForMachine.
+func (mr *MockInterfaceMockRecorder) GetZoneOrDefaultForMachine(zone, machineType any) *MockInterfaceGetZoneOrDefaultForMachineCall {
+	mr.mock.ctrl.T.Helper()
+	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetZoneOrDefaultForMachine", reflect.TypeOf((*MockInterface)(nil).GetZoneOrDefaultForMachine), zone, machineType)
+	return &MockInterfaceGetZoneOrDefaultForMachineCall{Call: call}
+}
+
+// MockInterfaceGetZoneOrDefaultForMachineCall wrap *gomock.Call
+type MockInterfaceGetZoneOrDefaultForMachineCall struct {
+	*gomock.Call
+}
+
+// Return rewrite *gomock.Call.Return
+func (c *MockInterfaceGetZoneOrDefaultForMachineCall) Return(arg0 scw.Zone, arg1 error) *MockInterfaceGetZoneOrDefaultForMachineCall {
+	c.Call = c.Call.Return(arg0, arg1)
+	return c
+}
+
+// Do rewrite *gomock.Call.Do
+func (c *MockInterfaceGetZoneOrDefaultForMachineCall) Do(f func(string, v1alpha2.MachineType) (scw.Zone, error)) *MockInterfaceGetZoneOrDefaultForMachineCall {
+	c.Call = c.Call.Do(f)
+	return c
+}
+
+// DoAndReturn rewrite *gomock.Call.DoAndReturn
+func (c *MockInterfaceGetZoneOrDefaultForMachineCall) DoAndReturn(f func(string, v1alpha2.MachineType) (scw.Zone, error)) *MockInterfaceGetZoneOrDefaultForMachineCall {
+	c.Call = c.Call.DoAndReturn(f)
+	return c
+}
+
 // GetZones mocks base method.
 func (m *MockInterface) GetZones() []scw.Zone {
 	m.ctrl.T.Helper()
@@ -2402,6 +2793,84 @@ func (c *MockInterfaceGetZonesCall) Do(f func() []scw.Zone) *MockInterfaceGetZon
 
 // DoAndReturn rewrite *gomock.Call.DoAndReturn
 func (c *MockInterfaceGetZonesCall) DoAndReturn(f func() []scw.Zone) *MockInterfaceGetZonesCall {
+	c.Call = c.Call.DoAndReturn(f)
+	return c
+}
+
+// InstallMetalServer mocks base method.
+func (m *MockInterface) InstallMetalServer(ctx context.Context, zone scw.Zone, serverID, osID, hostname string, sshKeyIDs []string) (*baremetal.Server, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "InstallMetalServer", ctx, zone, serverID, osID, hostname, sshKeyIDs)
+	ret0, _ := ret[0].(*baremetal.Server)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// InstallMetalServer indicates an expected call of InstallMetalServer.
+func (mr *MockInterfaceMockRecorder) InstallMetalServer(ctx, zone, serverID, osID, hostname, sshKeyIDs any) *MockInterfaceInstallMetalServerCall {
+	mr.mock.ctrl.T.Helper()
+	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InstallMetalServer", reflect.TypeOf((*MockInterface)(nil).InstallMetalServer), ctx, zone, serverID, osID, hostname, sshKeyIDs)
+	return &MockInterfaceInstallMetalServerCall{Call: call}
+}
+
+// MockInterfaceInstallMetalServerCall wrap *gomock.Call
+type MockInterfaceInstallMetalServerCall struct {
+	*gomock.Call
+}
+
+// Return rewrite *gomock.Call.Return
+func (c *MockInterfaceInstallMetalServerCall) Return(arg0 *baremetal.Server, arg1 error) *MockInterfaceInstallMetalServerCall {
+	c.Call = c.Call.Return(arg0, arg1)
+	return c
+}
+
+// Do rewrite *gomock.Call.Do
+func (c *MockInterfaceInstallMetalServerCall) Do(f func(context.Context, scw.Zone, string, string, string, []string) (*baremetal.Server, error)) *MockInterfaceInstallMetalServerCall {
+	c.Call = c.Call.Do(f)
+	return c
+}
+
+// DoAndReturn rewrite *gomock.Call.DoAndReturn
+func (c *MockInterfaceInstallMetalServerCall) DoAndReturn(f func(context.Context, scw.Zone, string, string, string, []string) (*baremetal.Server, error)) *MockInterfaceInstallMetalServerCall {
+	c.Call = c.Call.DoAndReturn(f)
+	return c
+}
+
+// InstallMetalServerOption mocks base method.
+func (m *MockInterface) InstallMetalServerOption(ctx context.Context, zone scw.Zone, serverID, optionID string) (*baremetal.Server, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "InstallMetalServerOption", ctx, zone, serverID, optionID)
+	ret0, _ := ret[0].(*baremetal.Server)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// InstallMetalServerOption indicates an expected call of InstallMetalServerOption.
+func (mr *MockInterfaceMockRecorder) InstallMetalServerOption(ctx, zone, serverID, optionID any) *MockInterfaceInstallMetalServerOptionCall {
+	mr.mock.ctrl.T.Helper()
+	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InstallMetalServerOption", reflect.TypeOf((*MockInterface)(nil).InstallMetalServerOption), ctx, zone, serverID, optionID)
+	return &MockInterfaceInstallMetalServerOptionCall{Call: call}
+}
+
+// MockInterfaceInstallMetalServerOptionCall wrap *gomock.Call
+type MockInterfaceInstallMetalServerOptionCall struct {
+	*gomock.Call
+}
+
+// Return rewrite *gomock.Call.Return
+func (c *MockInterfaceInstallMetalServerOptionCall) Return(arg0 *baremetal.Server, arg1 error) *MockInterfaceInstallMetalServerOptionCall {
+	c.Call = c.Call.Return(arg0, arg1)
+	return c
+}
+
+// Do rewrite *gomock.Call.Do
+func (c *MockInterfaceInstallMetalServerOptionCall) Do(f func(context.Context, scw.Zone, string, string) (*baremetal.Server, error)) *MockInterfaceInstallMetalServerOptionCall {
+	c.Call = c.Call.Do(f)
+	return c
+}
+
+// DoAndReturn rewrite *gomock.Call.DoAndReturn
+func (c *MockInterfaceInstallMetalServerOptionCall) DoAndReturn(f func(context.Context, scw.Zone, string, string) (*baremetal.Server, error)) *MockInterfaceInstallMetalServerOptionCall {
 	c.Call = c.Call.DoAndReturn(f)
 	return c
 }
@@ -2675,6 +3144,45 @@ func (c *MockInterfaceListNodesCall) Do(f func(context.Context, string, string) 
 
 // DoAndReturn rewrite *gomock.Call.DoAndReturn
 func (c *MockInterfaceListNodesCall) DoAndReturn(f func(context.Context, string, string) ([]*k8s.Node, error)) *MockInterfaceListNodesCall {
+	c.Call = c.Call.DoAndReturn(f)
+	return c
+}
+
+// ListServerPrivateNetworks mocks base method.
+func (m *MockInterface) ListServerPrivateNetworks(ctx context.Context, zone scw.Zone, serverID string) ([]*baremetal0.ServerPrivateNetwork, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListServerPrivateNetworks", ctx, zone, serverID)
+	ret0, _ := ret[0].([]*baremetal0.ServerPrivateNetwork)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListServerPrivateNetworks indicates an expected call of ListServerPrivateNetworks.
+func (mr *MockInterfaceMockRecorder) ListServerPrivateNetworks(ctx, zone, serverID any) *MockInterfaceListServerPrivateNetworksCall {
+	mr.mock.ctrl.T.Helper()
+	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListServerPrivateNetworks", reflect.TypeOf((*MockInterface)(nil).ListServerPrivateNetworks), ctx, zone, serverID)
+	return &MockInterfaceListServerPrivateNetworksCall{Call: call}
+}
+
+// MockInterfaceListServerPrivateNetworksCall wrap *gomock.Call
+type MockInterfaceListServerPrivateNetworksCall struct {
+	*gomock.Call
+}
+
+// Return rewrite *gomock.Call.Return
+func (c *MockInterfaceListServerPrivateNetworksCall) Return(arg0 []*baremetal0.ServerPrivateNetwork, arg1 error) *MockInterfaceListServerPrivateNetworksCall {
+	c.Call = c.Call.Return(arg0, arg1)
+	return c
+}
+
+// Do rewrite *gomock.Call.Do
+func (c *MockInterfaceListServerPrivateNetworksCall) Do(f func(context.Context, scw.Zone, string) ([]*baremetal0.ServerPrivateNetwork, error)) *MockInterfaceListServerPrivateNetworksCall {
+	c.Call = c.Call.Do(f)
+	return c
+}
+
+// DoAndReturn rewrite *gomock.Call.DoAndReturn
+func (c *MockInterfaceListServerPrivateNetworksCall) DoAndReturn(f func(context.Context, scw.Zone, string) ([]*baremetal0.ServerPrivateNetwork, error)) *MockInterfaceListServerPrivateNetworksCall {
 	c.Call = c.Call.DoAndReturn(f)
 	return c
 }
@@ -3288,6 +3796,44 @@ func (c *MockInterfaceUpdateLBACLCall) Do(f func(context.Context, scw.Zone, stri
 
 // DoAndReturn rewrite *gomock.Call.DoAndReturn
 func (c *MockInterfaceUpdateLBACLCall) DoAndReturn(f func(context.Context, scw.Zone, string, string, int32, lb.ACLActionType, []string) error) *MockInterfaceUpdateLBACLCall {
+	c.Call = c.Call.DoAndReturn(f)
+	return c
+}
+
+// UpdateMetalServerUserData mocks base method.
+func (m *MockInterface) UpdateMetalServerUserData(ctx context.Context, zone scw.Zone, serverID string, userData []byte) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UpdateMetalServerUserData", ctx, zone, serverID, userData)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// UpdateMetalServerUserData indicates an expected call of UpdateMetalServerUserData.
+func (mr *MockInterfaceMockRecorder) UpdateMetalServerUserData(ctx, zone, serverID, userData any) *MockInterfaceUpdateMetalServerUserDataCall {
+	mr.mock.ctrl.T.Helper()
+	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateMetalServerUserData", reflect.TypeOf((*MockInterface)(nil).UpdateMetalServerUserData), ctx, zone, serverID, userData)
+	return &MockInterfaceUpdateMetalServerUserDataCall{Call: call}
+}
+
+// MockInterfaceUpdateMetalServerUserDataCall wrap *gomock.Call
+type MockInterfaceUpdateMetalServerUserDataCall struct {
+	*gomock.Call
+}
+
+// Return rewrite *gomock.Call.Return
+func (c *MockInterfaceUpdateMetalServerUserDataCall) Return(arg0 error) *MockInterfaceUpdateMetalServerUserDataCall {
+	c.Call = c.Call.Return(arg0)
+	return c
+}
+
+// Do rewrite *gomock.Call.Do
+func (c *MockInterfaceUpdateMetalServerUserDataCall) Do(f func(context.Context, scw.Zone, string, []byte) error) *MockInterfaceUpdateMetalServerUserDataCall {
+	c.Call = c.Call.Do(f)
+	return c
+}
+
+// DoAndReturn rewrite *gomock.Call.DoAndReturn
+func (c *MockInterfaceUpdateMetalServerUserDataCall) DoAndReturn(f func(context.Context, scw.Zone, string, []byte) error) *MockInterfaceUpdateMetalServerUserDataCall {
 	c.Call = c.Call.DoAndReturn(f)
 	return c
 }

@@ -26,7 +26,7 @@ type Block interface {
 }
 
 func (c *Client) CreateVolume(ctx context.Context, zone scw.Zone, name string, size scw.Size, iops int64, tags []string) (*block.Volume, error) {
-	if err := c.validateZone(c.block, zone); err != nil {
+	if err := c.validateMachineZone(c.block, zone); err != nil {
 		return nil, err
 	}
 
@@ -52,7 +52,7 @@ func (c *Client) CreateVolume(ctx context.Context, zone scw.Zone, name string, s
 }
 
 func (c *Client) UpdateVolumeIOPS(ctx context.Context, zone scw.Zone, volumeID string, iops int64) error {
-	if err := c.validateZone(c.block, zone); err != nil {
+	if err := c.validateMachineZone(c.block, zone); err != nil {
 		return err
 	}
 
@@ -68,7 +68,7 @@ func (c *Client) UpdateVolumeIOPS(ctx context.Context, zone scw.Zone, volumeID s
 }
 
 func (c *Client) UpdateVolumeTags(ctx context.Context, zone scw.Zone, volumeID string, tags []string) error {
-	if err := c.validateZone(c.block, zone); err != nil {
+	if err := c.validateMachineZone(c.block, zone); err != nil {
 		return err
 	}
 
@@ -84,7 +84,7 @@ func (c *Client) UpdateVolumeTags(ctx context.Context, zone scw.Zone, volumeID s
 }
 
 func (c *Client) FindVolumes(ctx context.Context, zone scw.Zone, tags []string) ([]*block.Volume, error) {
-	if err := c.validateZone(c.block, zone); err != nil {
+	if err := c.validateMachineZone(c.block, zone); err != nil {
 		return nil, err
 	}
 
@@ -109,7 +109,7 @@ func (c *Client) FindVolumes(ctx context.Context, zone scw.Zone, tags []string) 
 }
 
 func (c *Client) DeleteVolume(ctx context.Context, zone scw.Zone, volumeID string) error {
-	if err := c.validateZone(c.block, zone); err != nil {
+	if err := c.validateMachineZone(c.block, zone); err != nil {
 		return err
 	}
 
